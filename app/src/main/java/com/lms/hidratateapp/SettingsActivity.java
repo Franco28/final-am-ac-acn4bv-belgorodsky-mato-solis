@@ -227,7 +227,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
         String name = user.getDisplayName();
         if (!UserProfileRepository.validDisplayName(name)) {
-            name = "Usuario";
+            name = getString(R.string.profile_default_name);
         }
         btnCreateCloudProfile.setEnabled(false);
         profileRepository.createCurrentProfile(this, name,
