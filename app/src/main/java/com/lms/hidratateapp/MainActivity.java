@@ -46,6 +46,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int DEFAULT_GOAL_ML = 2000;
     private int dailyGoalMl = DEFAULT_GOAL_ML;
+    private WaterDatabaseHelper waterDatabase;
 
     private final ActivityResultLauncher<Intent> settingsLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -64,7 +65,6 @@ public class MainActivity extends AppCompatActivity {
     private int currentWater = 0;
     private final List<WaterRecord> recordList = new ArrayList<>();
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
-    private WaterDatabaseHelper waterDatabase;
     private String activeDayKey;
     private String activeUid;
 
