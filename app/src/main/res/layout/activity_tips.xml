@@ -4,6 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background"
     android:fitsSystemWindows="true">
 
     <ScrollView
@@ -35,6 +36,16 @@
                 android:layout_marginTop="8dp"
                 android:text="@string/tips_description"
                 android:textColor="@color/text_secondary" />
+
+            <ProgressBar
+                android:id="@+id/tipsLoadingIndicator"
+                style="?android:attr/progressBarStyle"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="12dp"
+                android:indeterminateTint="@color/blue_primary"
+                android:contentDescription="@string/tips_loading" />
 
             <LinearLayout
                 android:layout_width="match_parent"
