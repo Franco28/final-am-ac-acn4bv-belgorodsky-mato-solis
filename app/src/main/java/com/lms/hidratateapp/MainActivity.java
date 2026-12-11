@@ -74,6 +74,8 @@ public class MainActivity extends AppCompatActivity {
         FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();
         if (signedInUser == null) return;
         activeUid = signedInUser.getUid();
+        // Al entrar a una cuenta, se restaura solamente su configuración de avisos.
+        ReminderScheduler.schedule(this);
         waterDatabase = new WaterDatabaseHelper(this);
         activeDayKey = getDayKey();
         EdgeToEdge.enable(this);

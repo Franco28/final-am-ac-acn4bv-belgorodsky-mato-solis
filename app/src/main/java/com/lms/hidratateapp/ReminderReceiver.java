@@ -4,10 +4,16 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 public final class ReminderReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) return;
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || intent == null) return;
+        String ownerUid = intent.getStringExtra(ReminderScheduler.EXTRA_REMINDER_UID);
+        if (ownerUid == null || !ownerUid.equals(user.getUid())) return;
         if (HydrationPreferences.remindersEnabled(context)) {
             ReminderNotifier.show(context);
         }

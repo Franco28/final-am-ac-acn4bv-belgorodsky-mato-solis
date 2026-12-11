@@ -233,8 +233,8 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void signOut() {
+        // Cancelamos alarmas, pero conservamos la preferencia de esta cuenta.
         ReminderScheduler.cancel(this);
-        HydrationPreferences.saveRemindersEnabled(this, false);
         com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
 
         Intent intent = new Intent(this, LoginActivity.class);
