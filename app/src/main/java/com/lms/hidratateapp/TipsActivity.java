@@ -25,6 +25,7 @@ public final class TipsActivity extends AppCompatActivity {
     private TextView infoText;
     private ImageView infoImage;
     private ProgressBar loadingIndicator;
+    private TextView cacheStatus;
     private Button retryButton;
     private int requestVersion = 0;
 
@@ -37,6 +38,7 @@ public final class TipsActivity extends AppCompatActivity {
         infoText = findViewById(R.id.tvTipsContent);
         infoImage = findViewById(R.id.ivTipsImage);
         loadingIndicator = findViewById(R.id.tipsLoadingIndicator);
+        cacheStatus = findViewById(R.id.tvTipsCacheStatus);
         retryButton = findViewById(R.id.btnRetryTips);
         Button sourceButton = findViewById(R.id.btnOpenTipsSource);
         Button backButton = findViewById(R.id.btnTipsBack);
@@ -65,6 +67,7 @@ public final class TipsActivity extends AppCompatActivity {
         articleRepository.cancel();
         cancelImage();
         infoText.setText(R.string.tips_loading);
+        cacheStatus.setVisibility(View.GONE);
         infoImage.setImageResource(R.drawable.ic_drop);
         showLoading(true);
 
@@ -75,6 +78,9 @@ public final class TipsActivity extends AppCompatActivity {
                     if (!isActive(version)) return;
                     showLoading(false);
                     infoText.setText(article.getContent());
+                    cacheStatus.setText(R.string.tips_online_content);
+                    cacheStatus.setVisibility(View.VISIBLE);
+                    WaterArticleCache.save(getApplicationContext(), article.getContent());
                     if (!article.getImageUrl().isEmpty()) {
                         loadImage(article.getImageUrl(), version);
                     }
@@ -87,8 +93,16 @@ public final class TipsActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (!isActive(version)) return;
                     showLoading(false);
-                    infoText.setText(getString(R.string.tips_error)
-                            + "\n\n" + getString(R.string.tips_fallback));
+                    String cachedText = WaterArticleCache.load(getApplicationContext());
+                    if (!cachedText.isEmpty()) {
+                        infoText.setText(cachedText);
+                        cacheStatus.setText(R.string.tips_offline_content);
+                        cacheStatus.setVisibility(View.VISIBLE);
+                    } else {
+                        infoText.setText(getString(R.string.tips_error)
+                                + "\n\n" + getString(R.string.tips_fallback));
+                        cacheStatus.setVisibility(View.GONE);
+                    }
                 });
             }
         });

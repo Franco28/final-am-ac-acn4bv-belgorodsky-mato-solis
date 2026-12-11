@@ -127,4 +127,6 @@
     <string name="legacy_import_confirm">Importar</string>
     <string name="legacy_import_result">Se importaron %1$d consumos a tu cuenta.</string>
     <string name="legacy_import_error">No se pudieron importar los consumos antiguos.</string>
+    <string name="tips_online_content">Contenido actualizado desde Wikipedia.</string>
+    <string name="tips_offline_content">Mostrando el contenido guardado de la última consulta. La imagen necesita conexión.</string>
 </resources>
