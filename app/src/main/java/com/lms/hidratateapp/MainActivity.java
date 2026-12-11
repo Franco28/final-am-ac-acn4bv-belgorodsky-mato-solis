@@ -31,6 +31,9 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
 public class MainActivity extends AppCompatActivity {
 
     private CircularProgressView circularProgress;
@@ -61,12 +64,16 @@ public class MainActivity extends AppCompatActivity {
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
     private WaterDatabaseHelper waterDatabase;
     private String activeDayKey;
+    private String activeUid;
 
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (!AuthSessionGuard.requireAuthenticated(this)) return;
+        FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (signedInUser == null) return;
+        activeUid = signedInUser.getUid();
         waterDatabase = new WaterDatabaseHelper(this);
         activeDayKey = getDayKey();
         EdgeToEdge.enable(this);
@@ -148,17 +155,27 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!isFinishing()) AuthSessionGuard.requireAuthenticated(this);
+        if (isFinishing()) return;
+        if (!AuthSessionGuard.requireAuthenticated(this)) return;
+        if (!isSameSession()) {
+            // Evita mostrar datos de la cuenta A si la sesión cambió a la cuenta B.
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        }
     }
 
     private void addWater(int amount) {
+        if (!isSameSession()) return;
         final long timestamp = System.currentTimeMillis();
         databaseExecutor.execute(() -> {
             try {
-                waterDatabase.insertRecord(amount, timestamp);
-                List<WaterRecord> today = waterDatabase.findRecordsForDay(System.currentTimeMillis());
+                if (!isSameSession()) return;
+                waterDatabase.insertRecord(activeUid, amount, timestamp);
+                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, System.currentTimeMillis());
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
+                    if (isFinishing() || isDestroyed() || !isSameSession()) return;
                     int previous = currentWater;
                     displayRecords(today);
                     playWaterPourSound();
@@ -173,12 +190,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void removeRecord(WaterRecord record) {
+        if (!isSameSession()) return;
         databaseExecutor.execute(() -> {
             try {
-                boolean deleted = waterDatabase.deleteRecord(record.id);
-                List<WaterRecord> today = waterDatabase.findRecordsForDay(System.currentTimeMillis());
+                if (!isSameSession()) return;
+                boolean deleted = waterDatabase.deleteRecord(activeUid, record.id);
+                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, System.currentTimeMillis());
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
+                    if (isFinishing() || isDestroyed() || !isSameSession()) return;
                     displayRecords(today);
                     if (deleted) {
                         playWaterEraseSound();
@@ -192,11 +211,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadTodayRecords() {
+        if (!isSameSession()) return;
         databaseExecutor.execute(() -> {
             try {
-                List<WaterRecord> today = waterDatabase.findRecordsForDay(System.currentTimeMillis());
+                if (!isSameSession()) return;
+                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, System.currentTimeMillis());
                 runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) displayRecords(today);
+                    if (!isFinishing() && !isDestroyed() && isSameSession()) displayRecords(today);
                 });
             } catch (RuntimeException exception) {
                 handleDatabaseError(exception);
@@ -223,6 +244,11 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private boolean isSameSession() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return activeUid != null && user != null && activeUid.equals(user.getUid());
+    }
+
     private String getDayKey() {
         return new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
     }
@@ -239,7 +265,9 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        databaseExecutor.execute(() -> waterDatabase.close());
+        if (waterDatabase != null) {
+            databaseExecutor.execute(() -> waterDatabase.close());
+        }
         databaseExecutor.shutdown();
         super.onDestroy();
     }

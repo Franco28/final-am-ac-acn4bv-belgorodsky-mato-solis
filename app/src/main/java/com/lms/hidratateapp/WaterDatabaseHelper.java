@@ -11,13 +11,19 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
+/** Los consumos de una cuenta nunca se consultan ni modifican usando el UID de otra. */
 public final class WaterDatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "hydration_records.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
     private static final String TABLE_NAME = "water_records";
 
     public WaterDatabaseHelper(Context context) {
-        super(context.getApplicationContext(), DATABASE_NAME, null, DATABASE_VERSION);
+        this(context, DATABASE_NAME);
+    }
+
+    // Permite probar las migraciones con una base aislada, sin tocar datos reales.
+    WaterDatabaseHelper(Context context, String databaseName) {
+        super(context.getApplicationContext(), databaseName, null, DATABASE_VERSION);
     }
 
     @Override
@@ -25,20 +31,40 @@ public final class WaterDatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE " + TABLE_NAME + " (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "amount_ml INTEGER NOT NULL CHECK(amount_ml > 0), " +
-                "recorded_at INTEGER NOT NULL)");
-        db.execSQL("CREATE INDEX idx_water_recorded_at ON " + TABLE_NAME + "(recorded_at)");
+                "recorded_at INTEGER NOT NULL, " +
+                "user_uid TEXT)");
+        createUserIndex(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        throw new IllegalStateException("No se ha implementado una migración de esquema");
+        if (oldVersion < 2) {
+            // No asignamos registros anteriores a ninguna cuenta: no tenían propietario.
+            // SQLiteOpenHelper ejecuta onUpgrade dentro de una transacción.
+            db.execSQL("ALTER TABLE " + TABLE_NAME + " ADD COLUMN user_uid TEXT");
+            createUserIndex(db);
+        }
     }
 
-    public long insertRecord(int amountMl, long timestamp) {
+    private static void createUserIndex(SQLiteDatabase db) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_water_user_day " +
+                "ON " + TABLE_NAME + "(user_uid, recorded_at DESC, id DESC)");
+    }
+
+    private static String requireUid(String uid) {
+        if (uid == null || uid.trim().isEmpty()) {
+            throw new IllegalArgumentException("Se requiere un UID de Firebase válido");
+        }
+        return uid;
+    }
+
+    public long insertRecord(String uid, int amountMl, long timestamp) {
+        requireUid(uid);
         if (amountMl <= 0 || amountMl > 5000) {
             throw new IllegalArgumentException("Cantidad de agua inválida");
         }
         ContentValues values = new ContentValues();
+        values.put("user_uid", uid);
         values.put("amount_ml", amountMl);
         values.put("recorded_at", timestamp);
         long id = getWritableDatabase().insertOrThrow(TABLE_NAME, null, values);
@@ -48,12 +74,14 @@ public final class WaterDatabaseHelper extends SQLiteOpenHelper {
         return id;
     }
 
-    public boolean deleteRecord(long recordId) {
-        return getWritableDatabase().delete(TABLE_NAME, "id = ?",
-                new String[]{String.valueOf(recordId)}) == 1;
+    public boolean deleteRecord(String uid, long recordId) {
+        requireUid(uid);
+        return getWritableDatabase().delete(TABLE_NAME, "id = ? AND user_uid = ?",
+                new String[]{String.valueOf(recordId), uid}) == 1;
     }
 
-    public List<WaterRecord> findRecordsForDay(long timestamp) {
+    public List<WaterRecord> findRecordsForDay(String uid, long timestamp) {
+        requireUid(uid);
         Calendar start = Calendar.getInstance();
         start.setTimeInMillis(timestamp);
         start.set(Calendar.HOUR_OF_DAY, 0);
@@ -68,11 +96,13 @@ public final class WaterDatabaseHelper extends SQLiteOpenHelper {
         try (Cursor cursor = getReadableDatabase().query(
                 TABLE_NAME,
                 new String[]{"id", "amount_ml", "recorded_at"},
-                "recorded_at >= ? AND recorded_at < ?",
-                new String[]{String.valueOf(start.getTimeInMillis()), String.valueOf(end.getTimeInMillis())},
+                "user_uid = ? AND recorded_at >= ? AND recorded_at < ?",
+                new String[]{uid, String.valueOf(start.getTimeInMillis()),
+                        String.valueOf(end.getTimeInMillis())},
                 null, null, "recorded_at DESC, id DESC")) {
             while (cursor.moveToNext()) {
-                records.add(new WaterRecord(cursor.getLong(0), cursor.getInt(1), cursor.getLong(2)));
+                records.add(new WaterRecord(cursor.getLong(0), cursor.getInt(1),
+                        cursor.getLong(2)));
             }
         }
         return records;
