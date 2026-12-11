@@ -9,6 +9,7 @@ import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
@@ -110,7 +111,7 @@ public final class RegisterActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onError(Exception error) {
+                    public void onError(@NonNull Exception error) {
                         setLoading(false);
                         Toast.makeText(RegisterActivity.this,
                                 R.string.profile_creation_error, Toast.LENGTH_LONG).show();

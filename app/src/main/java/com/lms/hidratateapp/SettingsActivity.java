@@ -26,6 +26,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.text.NumberFormat;
@@ -41,7 +42,7 @@ public class SettingsActivity extends AppCompatActivity {
     private static final int MAX_GOAL_ML = 10000;
     private static final int STEP_ML = 250;
 
-    private final NumberFormat formatter = NumberFormat.getIntegerInstance(new Locale("es", "AR"));
+    private final NumberFormat formatter = NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-AR"));
     private TextView tvSettingsGoal;
     private int selectedGoalMl;
     private SwitchCompat remindersSwitch;
@@ -106,7 +107,7 @@ public class SettingsActivity extends AppCompatActivity {
         String currentEmail = com.google.firebase.auth.FirebaseAuth.getInstance()
                 .getCurrentUser().getEmail();
         tvSessionEmail.setText(getString(R.string.auth_session_email,
-                currentEmail == null ? "" : currentEmail));
+                java.util.Objects.toString(currentEmail, "")));
         btnLogout.setOnClickListener(v -> signOut());
 
         tvCloudProfileName = findViewById(R.id.tvCloudProfileName);
@@ -149,7 +150,7 @@ public class SettingsActivity extends AppCompatActivity {
         tvCloudProfileStatus.setText(R.string.profile_loading);
         profileRepository.loadCurrentProfile(this, new UserProfileRepository.LoadCallback() {
             @Override
-            public void onLoaded(UserProfileRepository.Profile profile) {
+            public void onLoaded(@NonNull UserProfileRepository.Profile profile) {
                 finishProfileLoading();
                 tvCloudProfileName.setText(profile.displayName.isEmpty()
                         ? getString(R.string.profile_name_empty) : profile.displayName);
@@ -171,7 +172,7 @@ public class SettingsActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onError(Exception error) {
+            public void onError(@NonNull Exception error) {
                 finishProfileLoading();
                 tvCloudProfileStatus.setText(R.string.profile_error);
             }
@@ -210,7 +211,7 @@ public class SettingsActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onError(Exception error) {
+                    public void onError(@NonNull Exception error) {
                         btnSaveCloudProfile.setEnabled(true);
                         Toast.makeText(SettingsActivity.this,
                                 R.string.profile_save_error, Toast.LENGTH_LONG).show();
@@ -225,10 +226,9 @@ public class SettingsActivity extends AppCompatActivity {
             AuthSessionGuard.requireAuthenticated(this);
             return;
         }
-        String name = user.getDisplayName();
-        if (!UserProfileRepository.validDisplayName(name)) {
-            name = getString(R.string.profile_default_name);
-        }
+        String displayName = user.getDisplayName();
+        String name = UserProfileRepository.validDisplayName(displayName)
+                ? displayName : getString(R.string.profile_default_name);
         btnCreateCloudProfile.setEnabled(false);
         profileRepository.createCurrentProfile(this, name,
                 new UserProfileRepository.SaveCallback() {
@@ -241,7 +241,7 @@ public class SettingsActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public void onError(Exception error) {
+                    public void onError(@NonNull Exception error) {
                         btnCreateCloudProfile.setEnabled(true);
                         Toast.makeText(SettingsActivity.this,
                                 R.string.profile_creation_error, Toast.LENGTH_LONG).show();
@@ -251,7 +251,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     private boolean hasSameAccount() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        return signedInUid != null && user != null && signedInUid.equals(user.getUid());
+        return signedInUid != null && user != null
+                && java.util.Objects.equals(signedInUid, user.getUid());
     }
 
     private void refreshLegacyImportState() {
@@ -311,7 +312,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        if (legacyDatabase != null) legacyExecutor.execute(() -> legacyDatabase.close());
+        if (legacyDatabase != null) legacyExecutor.execute(legacyDatabase::close);
         legacyExecutor.shutdown();
         super.onDestroy();
     }

@@ -11,6 +11,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
+        android:clipToPadding="false"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -32,20 +33,40 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="@string/auth_register_title"
+                android:text="@string/app_name"
                 android:textColor="@color/text_primary"
-                android:textSize="26sp"
+                android:textSize="29sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:text="@string/app_subtitle"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:gravity="center"
+                android:text="@string/auth_register_title"
+                android:textColor="@color/text_primary"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:text="@string/auth_register_description"
-                android:textColor="@color/text_secondary" />
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -53,95 +74,167 @@
                 android:layout_marginTop="22dp"
                 android:background="@drawable/bg_surface_card"
                 android:orientation="vertical"
-                android:padding="18dp">
-
-                <EditText
-                    android:id="@+id/etRegisterName"
+                android:padding="16dp">
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:autofillHints="name"
+                    android:layout_height="54dp"
                     android:background="@drawable/bg_input_box"
-                    android:hint="@string/auth_name_hint"
-                    android:inputType="textPersonName|textCapWords"
-                    android:maxLength="60"
-                    android:maxLines="1"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textColor="@color/text_primary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <EditText
-                    android:id="@+id/etRegisterEmail"
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="14dp"
+                        android:src="@drawable/ic_auth_user"
+                        android:contentDescription="@null" />
+
+                    <EditText
+                        android:id="@+id/etRegisterName"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:layout_marginStart="10dp"
+                        android:background="@android:color/transparent"
+                        android:autofillHints="name"
+                        android:hint="@string/auth_name_hint"
+                        android:inputType="textPersonName|textCapWords"
+                        android:maxLines="1" android:maxLength="60"
+                        android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="12dp"
-                    android:autofillHints="emailAddress"
+                    android:layout_height="54dp" android:layout_marginTop="12dp"
                     android:background="@drawable/bg_input_box"
-                    android:hint="@string/auth_email_hint"
-                    android:inputType="textEmailAddress"
-                    android:maxLines="1"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textColor="@color/text_primary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <EditText
-                    android:id="@+id/etRegisterPassword"
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="14dp"
+                        android:src="@drawable/ic_auth_email"
+                        android:contentDescription="@null" />
+
+                    <EditText
+                        android:id="@+id/etRegisterEmail"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:layout_marginStart="10dp"
+                        android:background="@android:color/transparent"
+                        android:autofillHints="emailAddress"
+                        android:hint="@string/auth_email_hint"
+                        android:inputType="textEmailAddress"
+                        android:maxLines="1"
+                        android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="12dp"
-                    android:autofillHints="newPassword"
+                    android:layout_height="54dp" android:layout_marginTop="12dp"
                     android:background="@drawable/bg_input_box"
-                    android:hint="@string/auth_password_hint"
-                    android:inputType="textPassword"
-                    android:maxLines="1"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textColor="@color/text_primary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <EditText
-                    android:id="@+id/etRegisterConfirm"
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="14dp"
+                        android:src="@drawable/ic_auth_lock"
+                        android:contentDescription="@null" />
+
+                    <EditText
+                        android:id="@+id/etRegisterPassword"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:layout_marginStart="10dp"
+                        android:background="@android:color/transparent"
+                        android:autofillHints="newPassword"
+                        android:hint="@string/auth_password_hint"
+                        android:inputType="textPassword"
+                        android:maxLines="1"
+                        android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary"
+                        android:textSize="15sp" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="12dp"
-                    android:autofillHints="newPassword"
+                    android:layout_height="54dp" android:layout_marginTop="12dp"
                     android:background="@drawable/bg_input_box"
-                    android:hint="@string/auth_confirm_password_hint"
-                    android:inputType="textPassword"
-                    android:maxLines="1"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:textColor="@color/text_primary" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnRegister"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="18dp"
-                    android:background="@drawable/bg_quick_primary"
-                    android:backgroundTint="@null"
-                    android:text="@string/auth_register_button"
-                    android:textAllCaps="false"
-                    android:textColor="@color/surface" />
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="14dp"
+                        android:src="@drawable/ic_auth_lock"
+                        android:contentDescription="@null" />
 
-                <ProgressBar
-                    android:id="@+id/progressRegister"
-                    style="?android:attr/progressBarStyleHorizontal"
-                    android:layout_width="match_parent"
-                    android:layout_height="4dp"
-                    android:layout_marginTop="10dp"
-                    android:indeterminate="true"
-                    android:visibility="gone" />
+                    <EditText
+                        android:id="@+id/etRegisterConfirm"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:layout_marginStart="10dp"
+                        android:background="@android:color/transparent"
+                        android:autofillHints="newPassword"
+                        android:hint="@string/auth_confirm_password_hint"
+                        android:inputType="textPassword"
+                        android:maxLines="1"
+                        android:paddingEnd="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary"
+                        android:textSize="15sp" />
+                </LinearLayout>
 
-                <Button
-                    android:id="@+id/btnRegisterBack"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_quick_secondary"
-                    android:backgroundTint="@null"
-                    android:text="@string/auth_register_back"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_primary" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btnRegister"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_quick_primary"
+                android:backgroundTint="@null"
+                android:text="@string/auth_register_button"
+                android:textAllCaps="false"
+                android:textColor="@color/surface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/progressRegister"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="10dp"
+                android:indeterminate="true"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/btnRegisterBack"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_quick_secondary"
+                android:backgroundTint="@null"
+                android:text="@string/auth_register_back"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

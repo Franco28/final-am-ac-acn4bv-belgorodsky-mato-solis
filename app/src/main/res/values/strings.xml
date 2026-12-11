@@ -70,7 +70,7 @@
 
     <string name="tips_title">Información sobre el agua</string>
     <string name="tips_description">Contenido informativo obtenido de Wikipedia</string>
-    <string name="tips_loading">Cargando información...</string>
+    <string name="tips_loading">Cargando información…</string>
     <string name="tips_fallback">El agua forma parte de nuestra vida cotidiana. Podés seguir usando HidrateAPP sin conexión a Internet para registrar tus consumos.</string>
     <string name="tips_error">No se pudo cargar el contenido en este momento.</string>
     <string name="tips_retry">Reintentar</string>
@@ -84,7 +84,7 @@
     <string name="auth_email_hint">Correo electrónico</string>
     <string name="auth_password_hint">Contraseña</string>
     <string name="auth_login_button">Iniciar sesión</string>
-    <string name="auth_login_loading">Ingresando...</string>
+    <string name="auth_login_loading">Ingresando…</string>
     <string name="auth_error_email">Ingresá un correo electrónico válido.</string>
     <string name="auth_error_password">Ingresá tu contraseña.</string>
     <string name="auth_error_sign_in">No se pudo iniciar sesión. Revisá tus datos y la conexión.</string>
@@ -106,7 +106,7 @@
     <string name="profile_default_name">Usuario</string>
     <string name="profile_name_empty">Nombre sin cargar</string>
     <string name="profile_email_empty">Correo sin cargar</string>
-    <string name="profile_loading">Cargando perfil desde Firestore...</string>
+    <string name="profile_loading">Cargando perfil desde Firestore…</string>
     <string name="profile_loaded">Datos recuperados desde Firestore.</string>
     <string name="profile_missing">Todavía no existe un documento de perfil para esta cuenta.</string>
     <string name="profile_error">No pudimos consultar el perfil. Revisá la conexión y los permisos de Firestore.</string>
