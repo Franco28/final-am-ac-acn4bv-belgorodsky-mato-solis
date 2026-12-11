@@ -1,8 +1,6 @@
 package com.lms.hidratateapp;
 
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -15,31 +13,19 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.util.concurrent.TimeUnit;
 
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 public final class TipsActivity extends AppCompatActivity {
     private static final String ARTICLE_URL = "https://es.wikipedia.org/wiki/Agua";
-    private static final int MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
     private final WaterArticleRepository articleRepository = new WaterArticleRepository();
-    private final OkHttpClient imageClient = new OkHttpClient.Builder()
-            .callTimeout(15, TimeUnit.SECONDS)
-            .build();
+    private final WaterImageLoader imageLoader = new WaterImageLoader();
 
     private TextView infoText;
     private ImageView infoImage;
     private ProgressBar loadingIndicator;
     private Button retryButton;
-    private Call imageCall;
     private int requestVersion = 0;
 
     @Override
@@ -118,55 +104,24 @@ public final class TipsActivity extends AppCompatActivity {
     }
 
     private void loadImage(String url, int version) {
-        Request request = new Request.Builder().url(url)
-                .header("User-Agent", "HidrateAPP/1.0 (Aplicaciones Moviles; Android)")
-                .build();
-        imageCall = imageClient.newCall(request);
-        Call call = imageCall;
-        call.enqueue(new Callback() {
+        imageLoader.load(url, new WaterImageLoader.Listener() {
             @Override
-            public void onFailure(Call ignored, IOException error) {
-                if (!call.isCanceled()) Log.w("HidrateAPP", "Imagen no disponible", error);
+            public void onSuccess(android.graphics.Bitmap bitmap) {
+                runOnUiThread(() -> {
+                    if (isActive(version)) infoImage.setImageBitmap(bitmap);
+                });
             }
 
             @Override
-            public void onResponse(Call ignored, Response response) {
-                try (Response closeable = response) {
-                    if (!response.isSuccessful() || response.body() == null) return;
-                    long size = response.body().contentLength();
-                    if (size > MAX_IMAGE_BYTES) return;
-                    byte[] bytes;
-                    try (InputStream stream = response.body().byteStream()) {
-                        bytes = readLimited(stream, MAX_IMAGE_BYTES);
-                    }
-                    Bitmap image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                    if (image == null) return;
-                    runOnUiThread(() -> {
-                        if (isActive(version)) infoImage.setImageBitmap(image);
-                    });
-                } catch (IOException error) {
-                    Log.w("HidrateAPP", "Error al leer imagen", error);
-                }
+            public void onFailure(IOException error) {
+                Log.w("HidrateAPP", "No se pudo cargar la imagen de Wikipedia", error);
+                // Se conserva la gota como imagen de respaldo.
             }
         });
     }
 
-    private static byte[] readLimited(InputStream input, int maximum) throws IOException {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int count;
-        while ((count = input.read(buffer)) != -1) {
-            if (output.size() + count > maximum) {
-                throw new IOException("Imagen demasiado grande");
-            }
-            output.write(buffer, 0, count);
-        }
-        return output.toByteArray();
-    }
-
     private void cancelImage() {
-        if (imageCall != null) imageCall.cancel();
-        imageCall = null;
+        imageLoader.cancel();
     }
 
     @Override
@@ -174,8 +129,7 @@ public final class TipsActivity extends AppCompatActivity {
         ++requestVersion;
         articleRepository.close();
         cancelImage();
-        imageClient.dispatcher().executorService().shutdown();
-        imageClient.connectionPool().evictAll();
+        imageLoader.close();
         super.onDestroy();
     }
 }
