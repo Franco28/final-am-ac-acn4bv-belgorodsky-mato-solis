@@ -56,6 +56,8 @@ public class MainActivity extends AppCompatActivity {
                         updateUI();
                     }
                 }
+                // Una importación desde Configuración puede haber incorporado consumos al día.
+                if (waterDatabase != null && isSameSession()) loadTodayRecords();
             }
     );
 

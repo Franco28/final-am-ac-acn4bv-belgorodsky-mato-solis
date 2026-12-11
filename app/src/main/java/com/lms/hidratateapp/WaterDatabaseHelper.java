@@ -58,6 +58,33 @@ public final class WaterDatabaseHelper extends SQLiteOpenHelper {
         return uid;
     }
 
+    /** Cantidad de registros v1 que se conservaron sin propietario después de la migración. */
+    public int countLegacyRecords() {
+        try (Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT COUNT(*) FROM " + TABLE_NAME + " WHERE user_uid IS NULL", null)) {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        }
+    }
+
+    /**
+     * Reclamo voluntario y único de registros anteriores a Firebase.
+     * Solo debe ejecutarse después de mostrar al usuario que no puede conocerse su dueño original.
+     */
+    public int claimLegacyRecords(String uid) {
+        requireUid(uid);
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put("user_uid", uid);
+            int updated = db.update(TABLE_NAME, values, "user_uid IS NULL", null);
+            db.setTransactionSuccessful();
+            return updated;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     public long insertRecord(String uid, int amountMl, long timestamp) {
         requireUid(uid);
         if (amountMl <= 0 || amountMl > 5000) {

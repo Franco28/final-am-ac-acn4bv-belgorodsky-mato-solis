@@ -119,4 +119,12 @@
     <string name="profile_save_warning">Se guardó en Firestore, pero no se pudo actualizar el nombre en Authentication.</string>
     <string name="profile_save_error">No se pudo guardar el nombre. Revisá la conexión y los permisos.</string>
     <string name="profile_recovered">Perfil creado en Firestore.</string>
+    <string name="legacy_import_title">Recuperar consumos anteriores</string>
+    <string name="legacy_import_description">Encontramos registros guardados antes del inicio de sesión. No están asociados a ninguna cuenta.</string>
+    <string name="legacy_import_button">Importar consumos anteriores</string>
+    <string name="legacy_import_warning">Estos registros se guardaron antes de crear cuentas. No es posible verificar de quién son. Importalos solamente si son tuyos y este dispositivo es de uso personal. La asignación no se puede deshacer automáticamente.</string>
+    <string name="legacy_import_cancel">Cancelar</string>
+    <string name="legacy_import_confirm">Importar</string>
+    <string name="legacy_import_result">Se importaron %1$d consumos a tu cuenta.</string>
+    <string name="legacy_import_error">No se pudieron importar los consumos antiguos.</string>
 </resources>

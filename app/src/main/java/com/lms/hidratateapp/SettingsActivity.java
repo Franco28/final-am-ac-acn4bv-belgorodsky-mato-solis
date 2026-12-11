@@ -1,6 +1,10 @@
 package com.lms.hidratateapp;
 
 import android.Manifest;
+import android.app.AlertDialog;
+import android.util.Log;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -50,6 +54,11 @@ public class SettingsActivity extends AppCompatActivity {
     private EditText etCloudProfileName;
     private Button btnSaveCloudProfile;
     private Button btnCreateCloudProfile;
+    private View legacyRecordsCard;
+    private Button btnImportLegacyWater;
+    private final ExecutorService legacyExecutor = Executors.newSingleThreadExecutor();
+    private WaterDatabaseHelper legacyDatabase;
+    private String signedInUid;
 
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -69,6 +78,13 @@ public class SettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         if (!AuthSessionGuard.requireAuthenticated(this)) return;
         setContentView(R.layout.activity_settings);
+        FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (signedInUser == null) return;
+        signedInUid = signedInUser.getUid();
+        legacyDatabase = new WaterDatabaseHelper(this);
+        legacyRecordsCard = findViewById(R.id.legacyRecordsCard);
+        btnImportLegacyWater = findViewById(R.id.btnImportLegacyWater);
+        btnImportLegacyWater.setOnClickListener(v -> confirmLegacyImport());
 
         selectedGoalMl = getIntent().getIntExtra(EXTRA_CURRENT_GOAL_ML, 2000);
         if (selectedGoalMl < MIN_GOAL_ML || selectedGoalMl > MAX_GOAL_ML) {
@@ -120,6 +136,7 @@ public class SettingsActivity extends AppCompatActivity {
         super.onStart();
         if (!isFinishing() && AuthSessionGuard.requireAuthenticated(this)) {
             loadProfileFromFirestore();
+            refreshLegacyImportState();
         }
     }
 
@@ -230,6 +247,73 @@ public class SettingsActivity extends AppCompatActivity {
                                 R.string.profile_creation_error, Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+    private boolean hasSameAccount() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        return signedInUid != null && user != null && signedInUid.equals(user.getUid());
+    }
+
+    private void refreshLegacyImportState() {
+        if (legacyDatabase == null || !hasSameAccount()) return;
+        legacyExecutor.execute(() -> {
+            try {
+                int legacyCount = legacyDatabase.countLegacyRecords();
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && hasSameAccount()) {
+                        legacyRecordsCard.setVisibility(legacyCount > 0 ? View.VISIBLE : View.GONE);
+                    }
+                });
+            } catch (RuntimeException error) {
+                Log.e("HidrateAPP", "No se pudo consultar el historial antiguo", error);
+            }
+        });
+    }
+
+    private void confirmLegacyImport() {
+        if (!hasSameAccount()) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.legacy_import_title)
+                .setMessage(R.string.legacy_import_warning)
+                .setNegativeButton(R.string.legacy_import_cancel, (dialog, which) -> dialog.dismiss())
+                .setPositiveButton(R.string.legacy_import_confirm, (dialog, which) -> importLegacyRecords())
+                .show();
+    }
+
+    private void importLegacyRecords() {
+        if (!hasSameAccount() || legacyDatabase == null) return;
+        btnImportLegacyWater.setEnabled(false);
+        final String ownerUid = signedInUid;
+        legacyExecutor.execute(() -> {
+            try {
+                if (!hasSameAccount()) return;
+                int count = legacyDatabase.claimLegacyRecords(ownerUid);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || !hasSameAccount()) return;
+                    Toast.makeText(this,
+                            getString(R.string.legacy_import_result, count),
+                            Toast.LENGTH_LONG).show();
+                    // Al volver a Inicio se consulta SQLite otra vez y se refleja el historial.
+                    // No modificamos la meta desde este flujo: los cambios sin guardar se descartan.
+                    setResult(Activity.RESULT_OK);
+                    finish();
+                });
+            } catch (RuntimeException error) {
+                Log.e("HidrateAPP", "Error al importar registros antiguos", error);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    btnImportLegacyWater.setEnabled(true);
+                    Toast.makeText(this, R.string.legacy_import_error, Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (legacyDatabase != null) legacyExecutor.execute(() -> legacyDatabase.close());
+        legacyExecutor.shutdown();
+        super.onDestroy();
     }
 
     private void signOut() {
