@@ -34,6 +34,9 @@ public final class LoginActivity extends AppCompatActivity {
         loadingIndicator = findViewById(R.id.progressLogin);
 
         loginButton.setOnClickListener(view -> signIn());
+        Button openRegisterButton = findViewById(R.id.btnOpenRegister);
+        openRegisterButton.setOnClickListener(view ->
+                startActivity(new Intent(this, RegisterActivity.class)));
     }
 
     @Override

@@ -90,4 +90,16 @@
     <string name="auth_error_sign_in">No se pudo iniciar sesión. Revisá tus datos y la conexión.</string>
     <string name="auth_logout_button">Cerrar sesión</string>
     <string name="auth_session_email">Sesión: %1$s</string>
+    <string name="auth_register_open">Crear una cuenta</string>
+    <string name="auth_register_title">Crear cuenta</string>
+    <string name="auth_register_description">Registrate para empezar a usar HidrateAPP.</string>
+    <string name="auth_name_hint">Nombre</string>
+    <string name="auth_confirm_password_hint">Repetir contraseña</string>
+    <string name="auth_register_button">Registrarme</string>
+    <string name="auth_register_back">Ya tengo cuenta</string>
+    <string name="auth_error_name">Ingresá tu nombre.</string>
+    <string name="auth_error_password_length">La contraseña debe tener al menos 6 caracteres.</string>
+    <string name="auth_error_password_mismatch">Las contraseñas no coinciden.</string>
+    <string name="auth_error_register">No se pudo crear la cuenta. Revisá los datos e intentá nuevamente.</string>
+    <string name="auth_register_profile_warning">La cuenta fue creada, pero no pudimos guardar el nombre.</string>
 </resources>
