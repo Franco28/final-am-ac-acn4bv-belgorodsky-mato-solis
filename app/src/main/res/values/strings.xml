@@ -112,4 +112,11 @@
     <string name="profile_refresh">Volver a cargar perfil</string>
     <string name="profile_name_rules">El nombre debe tener entre 2 y 60 caracteres.</string>
     <string name="profile_creation_error">La cuenta se creó, pero no se pudo guardar el perfil en Firestore. Podés recuperarlo desde Configuración.</string>
+    <string name="profile_edit_hint">Nombre del perfil</string>
+    <string name="profile_save">Guardar nombre en Firestore</string>
+    <string name="profile_create_missing">Crear mi perfil en Firestore</string>
+    <string name="profile_saved">Nombre actualizado en Firestore.</string>
+    <string name="profile_save_warning">Se guardó en Firestore, pero no se pudo actualizar el nombre en Authentication.</string>
+    <string name="profile_save_error">No se pudo guardar el nombre. Revisá la conexión y los permisos.</string>
+    <string name="profile_recovered">Perfil creado en Firestore.</string>
 </resources>

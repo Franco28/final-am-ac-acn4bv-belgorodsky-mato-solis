@@ -16,6 +16,10 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.EditText;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -43,6 +47,9 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView tvCloudProfileStatus;
     private View progressCloudProfile;
     private Button btnReloadCloudProfile;
+    private EditText etCloudProfileName;
+    private Button btnSaveCloudProfile;
+    private Button btnCreateCloudProfile;
 
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -92,6 +99,11 @@ public class SettingsActivity extends AppCompatActivity {
         progressCloudProfile = findViewById(R.id.progressCloudProfile);
         btnReloadCloudProfile = findViewById(R.id.btnReloadCloudProfile);
         btnReloadCloudProfile.setOnClickListener(v -> loadProfileFromFirestore());
+        etCloudProfileName = findViewById(R.id.etCloudProfileName);
+        btnSaveCloudProfile = findViewById(R.id.btnSaveCloudProfile);
+        btnCreateCloudProfile = findViewById(R.id.btnCreateCloudProfile);
+        btnSaveCloudProfile.setOnClickListener(v -> saveProfileName());
+        btnCreateCloudProfile.setOnClickListener(v -> recoverMissingProfile());
 
         btnMinus.setOnClickListener(v -> changeGoal(-STEP_ML));
         btnPlus.setOnClickListener(v -> changeGoal(STEP_ML));
@@ -113,36 +125,111 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void loadProfileFromFirestore() {
         btnReloadCloudProfile.setEnabled(false);
+        btnSaveCloudProfile.setVisibility(View.GONE);
+        btnCreateCloudProfile.setVisibility(View.GONE);
+        etCloudProfileName.setVisibility(View.GONE);
         progressCloudProfile.setVisibility(View.VISIBLE);
         tvCloudProfileStatus.setText(R.string.profile_loading);
         profileRepository.loadCurrentProfile(this, new UserProfileRepository.LoadCallback() {
             @Override
             public void onLoaded(UserProfileRepository.Profile profile) {
-                progressCloudProfile.setVisibility(View.GONE);
-                btnReloadCloudProfile.setEnabled(true);
+                finishProfileLoading();
                 tvCloudProfileName.setText(profile.displayName.isEmpty()
                         ? getString(R.string.profile_name_empty) : profile.displayName);
                 tvCloudProfileEmail.setText(profile.email.isEmpty()
                         ? getString(R.string.profile_email_empty) : profile.email);
                 tvCloudProfileStatus.setText(R.string.profile_loaded);
+                etCloudProfileName.setText(profile.displayName);
+                etCloudProfileName.setVisibility(View.VISIBLE);
+                btnSaveCloudProfile.setVisibility(View.VISIBLE);
             }
 
             @Override
             public void onMissing() {
-                progressCloudProfile.setVisibility(View.GONE);
-                btnReloadCloudProfile.setEnabled(true);
+                finishProfileLoading();
                 tvCloudProfileName.setText(R.string.profile_name_empty);
                 tvCloudProfileEmail.setText(R.string.profile_email_empty);
                 tvCloudProfileStatus.setText(R.string.profile_missing);
+                btnCreateCloudProfile.setVisibility(View.VISIBLE);
             }
 
             @Override
             public void onError(Exception error) {
-                progressCloudProfile.setVisibility(View.GONE);
-                btnReloadCloudProfile.setEnabled(true);
+                finishProfileLoading();
                 tvCloudProfileStatus.setText(R.string.profile_error);
             }
         });
+    }
+
+    private void finishProfileLoading() {
+        progressCloudProfile.setVisibility(View.GONE);
+        btnReloadCloudProfile.setEnabled(true);
+    }
+
+    private void saveProfileName() {
+        String name = etCloudProfileName.getText().toString().trim();
+        if (!UserProfileRepository.validDisplayName(name)) {
+            etCloudProfileName.setError(getString(R.string.profile_name_rules));
+            etCloudProfileName.requestFocus();
+            return;
+        }
+        btnSaveCloudProfile.setEnabled(false);
+        profileRepository.updateCurrentDisplayName(this, name,
+                new UserProfileRepository.UpdateCallback() {
+                    @Override
+                    public void onSaved() {
+                        btnSaveCloudProfile.setEnabled(true);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.profile_saved, Toast.LENGTH_SHORT).show();
+                        loadProfileFromFirestore();
+                    }
+
+                    @Override
+                    public void onSavedWithAuthWarning() {
+                        btnSaveCloudProfile.setEnabled(true);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.profile_save_warning, Toast.LENGTH_LONG).show();
+                        loadProfileFromFirestore();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        btnSaveCloudProfile.setEnabled(true);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.profile_save_error, Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    /** Recuperación de cuentas de Auth creadas antes de agregar Firestore. */
+    private void recoverMissingProfile() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null) {
+            AuthSessionGuard.requireAuthenticated(this);
+            return;
+        }
+        String name = user.getDisplayName();
+        if (!UserProfileRepository.validDisplayName(name)) {
+            name = "Usuario";
+        }
+        btnCreateCloudProfile.setEnabled(false);
+        profileRepository.createCurrentProfile(this, name,
+                new UserProfileRepository.SaveCallback() {
+                    @Override
+                    public void onSaved() {
+                        btnCreateCloudProfile.setEnabled(true);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.profile_recovered, Toast.LENGTH_SHORT).show();
+                        loadProfileFromFirestore();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        btnCreateCloudProfile.setEnabled(true);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.profile_creation_error, Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     private void signOut() {

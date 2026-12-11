@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
@@ -61,6 +62,43 @@ public final class UserProfileRepository {
         db.collection("users").document(uid).set(profile)
                 .addOnSuccessListener(activity, unused -> {
                     if (stillSameUser(uid)) callback.onSaved();
+                })
+                .addOnFailureListener(activity, error -> {
+                    if (stillSameUser(uid)) callback.onError(error);
+                });
+    }
+
+    public interface UpdateCallback {
+        void onSaved();
+        void onSavedWithAuthWarning();
+        void onError(@NonNull Exception error);
+    }
+
+    /** Modifica solo displayName; el servidor verifica UID y campos modificados. */
+    public void updateCurrentDisplayName(@NonNull Activity activity,
+                                         @NonNull String displayName,
+                                         @NonNull UpdateCallback callback) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            callback.onError(new IllegalStateException("No existe una sesión autenticada."));
+            return;
+        }
+        String name = displayName.trim();
+        if (!validDisplayName(name)) {
+            callback.onError(new IllegalArgumentException("Nombre inválido."));
+            return;
+        }
+        String uid = user.getUid();
+        db.collection("users").document(uid).update("displayName", name)
+                .addOnSuccessListener(activity, unused -> {
+                    if (!stillSameUser(uid)) return;
+                    UserProfileChangeRequest change = new UserProfileChangeRequest.Builder()
+                            .setDisplayName(name).build();
+                    user.updateProfile(change).addOnCompleteListener(activity, task -> {
+                        if (!stillSameUser(uid)) return;
+                        if (task.isSuccessful()) callback.onSaved();
+                        else callback.onSavedWithAuthWarning();
+                    });
                 })
                 .addOnFailureListener(activity, error -> {
                     if (stillSameUser(uid)) callback.onError(error);
