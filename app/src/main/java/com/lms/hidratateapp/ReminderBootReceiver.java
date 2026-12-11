@@ -10,6 +10,7 @@ public final class ReminderBootReceiver extends BroadcastReceiver {
         String action = intent == null ? null : intent.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(action) ||
                 Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() == null) return;
             ReminderScheduler.schedule(context);
         }
     }

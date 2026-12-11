@@ -54,6 +54,7 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!AuthSessionGuard.requireAuthenticated(this)) return;
         setContentView(R.layout.activity_settings);
 
         selectedGoalMl = getIntent().getIntExtra(EXTRA_CURRENT_GOAL_ML, 2000);
@@ -71,6 +72,13 @@ public class SettingsActivity extends AppCompatActivity {
         Button btnSave = findViewById(R.id.btnSaveGoal);
         Button btnBack = findViewById(R.id.btnSettingsBack);
         Button btnOpenTips = findViewById(R.id.btnOpenTips);
+        Button btnLogout = findViewById(R.id.btnLogout);
+        TextView tvSessionEmail = findViewById(R.id.tvSessionEmail);
+        String currentEmail = com.google.firebase.auth.FirebaseAuth.getInstance()
+                .getCurrentUser().getEmail();
+        tvSessionEmail.setText(getString(R.string.auth_session_email,
+                currentEmail == null ? "" : currentEmail));
+        btnLogout.setOnClickListener(v -> signOut());
 
         btnMinus.setOnClickListener(v -> changeGoal(-STEP_ML));
         btnPlus.setOnClickListener(v -> changeGoal(STEP_ML));
@@ -80,6 +88,23 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(this, TipsActivity.class)));
         updateGoalText();
         configureReminders();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (!isFinishing()) AuthSessionGuard.requireAuthenticated(this);
+    }
+
+    private void signOut() {
+        ReminderScheduler.cancel(this);
+        HydrationPreferences.saveRemindersEnabled(this, false);
+        com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     private void configureReminders() {

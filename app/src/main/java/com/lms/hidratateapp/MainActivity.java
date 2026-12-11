@@ -66,6 +66,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (!AuthSessionGuard.requireAuthenticated(this)) return;
         waterDatabase = new WaterDatabaseHelper(this);
         activeDayKey = getDayKey();
         EdgeToEdge.enable(this);
@@ -142,6 +143,12 @@ public class MainActivity extends AppCompatActivity {
 
         updateUI();
         loadTodayRecords();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (!isFinishing()) AuthSessionGuard.requireAuthenticated(this);
     }
 
     private void addWater(int amount) {
