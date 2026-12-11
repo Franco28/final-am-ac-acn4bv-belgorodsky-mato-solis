@@ -11,7 +11,11 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
 
 public final class LoginActivity extends AppCompatActivity {
@@ -70,10 +74,27 @@ public final class LoginActivity extends AppCompatActivity {
                     if (task.isSuccessful() && firebaseAuth.getCurrentUser() != null) {
                         openMainScreen();
                     } else {
-                        Toast.makeText(this, R.string.auth_error_sign_in,
+                        Toast.makeText(this, signInErrorMessage(task.getException()),
                                 Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+    private int signInErrorMessage(Exception error) {
+        if (error instanceof FirebaseNetworkException) {
+            return R.string.auth_error_sign_in_network;
+        }
+        if (error instanceof FirebaseAuthException) {
+            String code = ((FirebaseAuthException) error).getErrorCode();
+            if (code.contains("TOO_MANY_REQUESTS") || code.contains("TOO_MANY_ATTEMPTS")) {
+                return R.string.auth_error_sign_in_rate_limited;
+            }
+        }
+        if (error instanceof FirebaseAuthInvalidCredentialsException
+                || error instanceof FirebaseAuthInvalidUserException) {
+            return R.string.auth_error_sign_in_credentials;
+        }
+        return R.string.auth_error_sign_in;
     }
 
     private void setLoading(boolean loading) {
