@@ -101,6 +101,10 @@
     <string name="auth_error_password_length">La contraseña debe tener al menos 6 caracteres.</string>
     <string name="auth_error_password_mismatch">Las contraseñas no coinciden.</string>
     <string name="auth_error_register">No se pudo crear la cuenta. Revisá los datos e intentá nuevamente.</string>
+    <string name="auth_error_register_provider_disabled">Firebase no tiene habilitado el registro con correo y contraseña. Activá el proveedor Email/Password en Authentication.</string>
+    <string name="auth_error_register_email_in_use">Ya existe una cuenta con ese correo. Iniciá sesión o usá otro correo.</string>
+    <string name="auth_error_register_rate_limited">Hubo demasiados intentos. Esperá un momento y probá de nuevo.</string>
+    <string name="auth_error_register_network">No hay conexión con Firebase. Revisá Internet e intentá de nuevo.</string>
     <string name="auth_register_profile_warning">La cuenta fue creada, pero no pudimos guardar el nombre.</string>
     <string name="profile_title">Perfil de usuario</string>
     <string name="profile_default_name">Usuario</string>

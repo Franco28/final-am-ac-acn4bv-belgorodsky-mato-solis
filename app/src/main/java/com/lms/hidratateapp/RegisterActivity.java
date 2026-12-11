@@ -12,7 +12,9 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
 
@@ -76,7 +78,8 @@ public final class RegisterActivity extends AppCompatActivity {
                 .addOnCompleteListener(this, task -> {
                     if (!task.isSuccessful()) {
                         setLoading(false);
-                        Toast.makeText(this, R.string.auth_error_register,
+                        Exception error = task.getException();
+                        Toast.makeText(this, registrationErrorMessage(error),
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -118,6 +121,30 @@ public final class RegisterActivity extends AppCompatActivity {
                         openMainScreen();
                     }
                 });
+    }
+
+    private int registrationErrorMessage(Exception error) {
+        if (error instanceof FirebaseAuthException) {
+            String code = ((FirebaseAuthException) error).getErrorCode();
+            switch (code) {
+                case "ERROR_OPERATION_NOT_ALLOWED":
+                    return R.string.auth_error_register_provider_disabled;
+                case "ERROR_EMAIL_ALREADY_IN_USE":
+                    return R.string.auth_error_register_email_in_use;
+                case "ERROR_INVALID_EMAIL":
+                    return R.string.auth_error_email;
+                case "ERROR_WEAK_PASSWORD":
+                    return R.string.auth_error_password_length;
+                case "ERROR_TOO_MANY_REQUESTS":
+                    return R.string.auth_error_register_rate_limited;
+                default:
+                    return R.string.auth_error_register;
+            }
+        }
+        if (error instanceof FirebaseNetworkException) {
+            return R.string.auth_error_register_network;
+        }
+        return R.string.auth_error_register;
     }
 
     private void setLoading(boolean loading) {
