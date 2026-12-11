@@ -8,6 +8,10 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FieldValue;
+
+import java.util.HashMap;
+import java.util.Map;
 import com.google.firebase.firestore.Source;
 
 /** Operaciones del perfil de la cuenta autenticada en users/{uid}. */
@@ -20,6 +24,47 @@ public final class UserProfileRepository {
         void onLoaded(@NonNull Profile profile);
         void onMissing();
         void onError(@NonNull Exception error);
+    }
+
+    public interface SaveCallback {
+        void onSaved();
+        void onError(@NonNull Exception error);
+    }
+
+    public static boolean validDisplayName(String name) {
+        if (name == null) return false;
+        int length = name.trim().length();
+        return length >= 2 && length <= 60;
+    }
+
+    /** Crea el perfil del usuario autenticado, sin guardar contraseñas. */
+    public void createCurrentProfile(@NonNull Activity activity,
+                                     @NonNull String displayName,
+                                     @NonNull SaveCallback callback) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null || user.getEmail() == null) {
+            callback.onError(new IllegalStateException("Falta una cuenta autenticada con correo."));
+            return;
+        }
+        String name = displayName.trim();
+        if (!validDisplayName(name)) {
+            callback.onError(new IllegalArgumentException("El nombre debe tener entre 2 y 60 caracteres."));
+            return;
+        }
+
+        String uid = user.getUid();
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("displayName", name);
+        profile.put("email", user.getEmail());
+        profile.put("createdAt", FieldValue.serverTimestamp());
+
+        db.collection("users").document(uid).set(profile)
+                .addOnSuccessListener(activity, unused -> {
+                    if (stillSameUser(uid)) callback.onSaved();
+                })
+                .addOnFailureListener(activity, error -> {
+                    if (stillSameUser(uid)) callback.onError(error);
+                });
     }
 
     public static final class Profile {

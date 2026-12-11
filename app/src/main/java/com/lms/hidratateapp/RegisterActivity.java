@@ -49,8 +49,8 @@ public final class RegisterActivity extends AppCompatActivity {
         String password = passwordInput.getText().toString();
         String confirmation = confirmInput.getText().toString();
 
-        if (name.isEmpty()) {
-            nameInput.setError(getString(R.string.auth_error_name));
+        if (!UserProfileRepository.validDisplayName(name)) {
+            nameInput.setError(getString(R.string.profile_name_rules));
             nameInput.requestFocus();
             return;
         }
@@ -90,13 +90,32 @@ public final class RegisterActivity extends AppCompatActivity {
                             .setDisplayName(name)
                             .build();
                     user.updateProfile(profile).addOnCompleteListener(this, updateTask -> {
-                        setLoading(false);
                         if (!updateTask.isSuccessful()) {
                             Toast.makeText(this, R.string.auth_register_profile_warning,
                                     Toast.LENGTH_LONG).show();
                         }
-                        openMainScreen();
+                        createFirestoreProfileAndOpen(name);
                     });
+                });
+    }
+
+    /** El usuario ya existe en Auth; un error de Firestore no deshace esa cuenta. */
+    private void createFirestoreProfileAndOpen(String name) {
+        new UserProfileRepository().createCurrentProfile(this, name,
+                new UserProfileRepository.SaveCallback() {
+                    @Override
+                    public void onSaved() {
+                        setLoading(false);
+                        openMainScreen();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        setLoading(false);
+                        Toast.makeText(RegisterActivity.this,
+                                R.string.profile_creation_error, Toast.LENGTH_LONG).show();
+                        openMainScreen();
+                    }
                 });
     }
 

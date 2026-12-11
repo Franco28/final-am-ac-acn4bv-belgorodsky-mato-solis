@@ -110,4 +110,6 @@
     <string name="profile_missing">Todavía no existe un documento de perfil para esta cuenta.</string>
     <string name="profile_error">No pudimos consultar el perfil. Revisá la conexión y los permisos de Firestore.</string>
     <string name="profile_refresh">Volver a cargar perfil</string>
+    <string name="profile_name_rules">El nombre debe tener entre 2 y 60 caracteres.</string>
+    <string name="profile_creation_error">La cuenta se creó, pero no se pudo guardar el perfil en Firestore. Podés recuperarlo desde Configuración.</string>
 </resources>
