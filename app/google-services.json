@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "760192678836",
+    "project_id": "hidratateapp",
+    "storage_bucket": "hidratateapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:760192678836:android:1c5cfe5e86b3f12e2a90e1",
+        "android_client_info": {
+          "package_name": "com.lms.hidratateapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEoYyQzijSMbhuHxLpwOTC-tzCj-ovf54"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
