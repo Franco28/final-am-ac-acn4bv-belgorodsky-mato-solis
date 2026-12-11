@@ -128,6 +128,7 @@ public final class RegisterActivity extends AppCompatActivity {
             String code = ((FirebaseAuthException) error).getErrorCode();
             switch (code) {
                 case "ERROR_OPERATION_NOT_ALLOWED":
+                case "CONFIGURATION_NOT_FOUND":
                     return R.string.auth_error_register_provider_disabled;
                 case "ERROR_EMAIL_ALREADY_IN_USE":
                     return R.string.auth_error_register_email_in_use;
