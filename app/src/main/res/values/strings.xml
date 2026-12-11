@@ -102,4 +102,12 @@
     <string name="auth_error_password_mismatch">Las contraseñas no coinciden.</string>
     <string name="auth_error_register">No se pudo crear la cuenta. Revisá los datos e intentá nuevamente.</string>
     <string name="auth_register_profile_warning">La cuenta fue creada, pero no pudimos guardar el nombre.</string>
+    <string name="profile_title">Perfil de usuario</string>
+    <string name="profile_name_empty">Nombre sin cargar</string>
+    <string name="profile_email_empty">Correo sin cargar</string>
+    <string name="profile_loading">Cargando perfil desde Firestore...</string>
+    <string name="profile_loaded">Datos recuperados desde Firestore.</string>
+    <string name="profile_missing">Todavía no existe un documento de perfil para esta cuenta.</string>
+    <string name="profile_error">No pudimos consultar el perfil. Revisá la conexión y los permisos de Firestore.</string>
+    <string name="profile_refresh">Volver a cargar perfil</string>
 </resources>

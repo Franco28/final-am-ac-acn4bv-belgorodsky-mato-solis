@@ -37,6 +37,12 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView tvSettingsGoal;
     private int selectedGoalMl;
     private SwitchCompat remindersSwitch;
+    private final UserProfileRepository profileRepository = new UserProfileRepository();
+    private TextView tvCloudProfileName;
+    private TextView tvCloudProfileEmail;
+    private TextView tvCloudProfileStatus;
+    private View progressCloudProfile;
+    private Button btnReloadCloudProfile;
 
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -80,6 +86,13 @@ public class SettingsActivity extends AppCompatActivity {
                 currentEmail == null ? "" : currentEmail));
         btnLogout.setOnClickListener(v -> signOut());
 
+        tvCloudProfileName = findViewById(R.id.tvCloudProfileName);
+        tvCloudProfileEmail = findViewById(R.id.tvCloudProfileEmail);
+        tvCloudProfileStatus = findViewById(R.id.tvCloudProfileStatus);
+        progressCloudProfile = findViewById(R.id.progressCloudProfile);
+        btnReloadCloudProfile = findViewById(R.id.btnReloadCloudProfile);
+        btnReloadCloudProfile.setOnClickListener(v -> loadProfileFromFirestore());
+
         btnMinus.setOnClickListener(v -> changeGoal(-STEP_ML));
         btnPlus.setOnClickListener(v -> changeGoal(STEP_ML));
         btnSave.setOnClickListener(v -> saveGoal());
@@ -93,7 +106,43 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!isFinishing()) AuthSessionGuard.requireAuthenticated(this);
+        if (!isFinishing() && AuthSessionGuard.requireAuthenticated(this)) {
+            loadProfileFromFirestore();
+        }
+    }
+
+    private void loadProfileFromFirestore() {
+        btnReloadCloudProfile.setEnabled(false);
+        progressCloudProfile.setVisibility(View.VISIBLE);
+        tvCloudProfileStatus.setText(R.string.profile_loading);
+        profileRepository.loadCurrentProfile(this, new UserProfileRepository.LoadCallback() {
+            @Override
+            public void onLoaded(UserProfileRepository.Profile profile) {
+                progressCloudProfile.setVisibility(View.GONE);
+                btnReloadCloudProfile.setEnabled(true);
+                tvCloudProfileName.setText(profile.displayName.isEmpty()
+                        ? getString(R.string.profile_name_empty) : profile.displayName);
+                tvCloudProfileEmail.setText(profile.email.isEmpty()
+                        ? getString(R.string.profile_email_empty) : profile.email);
+                tvCloudProfileStatus.setText(R.string.profile_loaded);
+            }
+
+            @Override
+            public void onMissing() {
+                progressCloudProfile.setVisibility(View.GONE);
+                btnReloadCloudProfile.setEnabled(true);
+                tvCloudProfileName.setText(R.string.profile_name_empty);
+                tvCloudProfileEmail.setText(R.string.profile_email_empty);
+                tvCloudProfileStatus.setText(R.string.profile_missing);
+            }
+
+            @Override
+            public void onError(Exception error) {
+                progressCloudProfile.setVisibility(View.GONE);
+                btnReloadCloudProfile.setEnabled(true);
+                tvCloudProfileStatus.setText(R.string.profile_error);
+            }
+        });
     }
 
     private void signOut() {
