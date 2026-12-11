@@ -151,7 +151,8 @@ public final class TipsActivity extends AppCompatActivity {
         Log.w("HidrateAPP", "No se pudo obtener información remota", exception);
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
-            infoText.setText(getString(R.string.tips_error) + "\n\n" + getString(R.string.tips_fallback));
+            infoText.setText(getString(R.string.tips_error_with_fallback,
+                    getString(R.string.tips_error), getString(R.string.tips_fallback)));
         });
     }
 

@@ -6,6 +6,5 @@
         <item name="android:navigationBarColor">@color/background</item>
         <item name="android:windowBackground">@color/background</item>
         <item name="android:colorAccent">@color/blue_primary</item>
-        <item name="android:forceDarkAllowed">false</item>
     </style>
 </resources>
