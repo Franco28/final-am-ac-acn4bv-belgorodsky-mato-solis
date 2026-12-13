@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/spacing_md"
+    android:background="@drawable/bg_surface_card"
+    android:orientation="vertical"
+    android:padding="@dimen/spacing_lg">
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/tipTitle"
+        android:drawableStart="@drawable/ic_drop"
+        android:drawablePadding="@dimen/spacing_sm"
+        android:gravity="center_vertical"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_subheading"
+        android:textStyle="bold" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/tipDescription"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_body" />
+</LinearLayout>

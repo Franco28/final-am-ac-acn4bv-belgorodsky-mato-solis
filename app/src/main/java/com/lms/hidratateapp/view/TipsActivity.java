@@ -1,5 +1,7 @@
 package com.lms.hidratateapp.view;
 
+import java.util.List;
+import com.lms.hidratateapp.model.HydrationTip;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -22,6 +24,10 @@ public final class TipsActivity extends AccountActivity implements TipsControlle
     private ProgressBar loadingIndicator;
     private TextView cacheStatus;
     private Button retryButton;
+    private android.widget.LinearLayout tipList;
+    private ProgressBar tipProgress;
+    private Button refreshTips;
+    private TextView tipStatus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,7 +54,46 @@ public final class TipsActivity extends AccountActivity implements TipsControlle
                 Toast.makeText(this, R.string.tips_error, Toast.LENGTH_SHORT).show();
             }
         });
+        tipList = findViewById(R.id.tipList);
+        tipProgress = findViewById(R.id.tipProgress);
+        tipStatus = findViewById(R.id.tipStatus);
+        refreshTips = findViewById(R.id.refreshTips);
+        refreshTips.setOnClickListener(view -> controller.loadTips());
         controller.loadArticle();
+        controller.loadTips();
+    }
+
+    @Override
+    public void tipsLoading() {
+        tipProgress.setVisibility(View.VISIBLE);
+        tipStatus.setVisibility(View.GONE);
+        refreshTips.setEnabled(false);
+    }
+
+    @Override
+    public void tipsLoaded(List<HydrationTip> tips) {
+        tipList.removeAllViews();
+        for (HydrationTip tip : tips) {
+            View row = getLayoutInflater().inflate(R.layout.item_hydration_tip, tipList, false);
+            TextView title = row.findViewById(R.id.tipTitle);
+            TextView description = row.findViewById(R.id.tipDescription);
+            title.setText(tip.getTitle());
+            description.setText(tip.getDescription());
+            tipList.addView(row);
+        }
+        finishTipsLoad(tips.isEmpty() ? R.string.hydration_empty : 0);
+    }
+
+    @Override
+    public void tipsFailed() {
+        finishTipsLoad(R.string.hydration_error);
+    }
+
+    private void finishTipsLoad(int message) {
+        tipProgress.setVisibility(View.GONE);
+        refreshTips.setEnabled(true);
+        if (message != 0) tipStatus.setText(message);
+        tipStatus.setVisibility(message == 0 ? View.GONE : View.VISIBLE);
     }
 
     public void loading() {
