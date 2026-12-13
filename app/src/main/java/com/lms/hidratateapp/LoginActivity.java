@@ -69,7 +69,8 @@ public final class LoginActivity extends AppCompatActivity {
 
         setLoading(true);
         firebaseAuth.signInWithEmailAndPassword(email, password)
-                .addOnCompleteListener(this, task -> {
+                .addOnCompleteListener(task -> {
+                    if (isDestroyed() || isFinishing()) return;
                     setLoading(false);
                     if (task.isSuccessful() && firebaseAuth.getCurrentUser() != null) {
                         openMainScreen();
@@ -99,6 +100,7 @@ public final class LoginActivity extends AppCompatActivity {
 
     private void setLoading(boolean loading) {
         loginButton.setEnabled(!loading);
+        findViewById(R.id.btnOpenRegister).setEnabled(!loading);
         emailInput.setEnabled(!loading);
         passwordInput.setEnabled(!loading);
         loadingIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);

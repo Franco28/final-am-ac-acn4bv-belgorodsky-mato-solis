@@ -29,6 +29,7 @@ public final class WaterArticleRepository {
     }
 
     private final OkHttpClient client = new OkHttpClient.Builder()
+            .followRedirects(false)
             .callTimeout(15, TimeUnit.SECONDS)
             .build();
     private Call currentCall;
@@ -84,7 +85,8 @@ public final class WaterArticleRepository {
         if (page.optBoolean("missing", false)) {
             throw new IOException("Artículo no disponible");
         }
-        String content = page.optString("extract", "").trim();
+        Object extract = page.opt("extract");
+        String content = extract instanceof String ? ((String) extract).trim() : "";
         if (content.isEmpty()) throw new IOException("Artículo sin texto");
         JSONObject thumbnail = page.optJSONObject("thumbnail");
         String imageUrl = thumbnail == null ? "" : thumbnail.optString("source", "");

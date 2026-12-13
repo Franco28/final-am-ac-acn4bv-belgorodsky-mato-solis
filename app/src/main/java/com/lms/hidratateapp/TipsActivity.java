@@ -11,12 +11,12 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
+
 
 import java.io.IOException;
 
 
-public final class TipsActivity extends AppCompatActivity {
+public final class TipsActivity extends AccountActivity {
     private static final String ARTICLE_URL = "https://es.wikipedia.org/wiki/Agua";
 
     private final WaterArticleRepository articleRepository = new WaterArticleRepository();
@@ -32,7 +32,7 @@ public final class TipsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!AuthSessionGuard.requireAuthenticated(this)) return;
+        if (isFinishing()) return;
         setContentView(R.layout.activity_tips);
 
         infoText = findViewById(R.id.tvTipsContent);
@@ -47,20 +47,15 @@ public final class TipsActivity extends AppCompatActivity {
         backButton.setOnClickListener(view -> finish());
         sourceButton.setOnClickListener(view -> {
             Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(ARTICLE_URL));
-            if (browser.resolveActivity(getPackageManager()) != null) {
+            try {
                 startActivity(browser);
-            } else {
+            } catch (android.content.ActivityNotFoundException error) {
                 Toast.makeText(this, R.string.tips_error, Toast.LENGTH_SHORT).show();
             }
         });
         loadArticle();
     }
 
-    @Override
-    protected void onStart() {
-        super.onStart();
-        if (!isFinishing()) AuthSessionGuard.requireAuthenticated(this);
-    }
 
     private void loadArticle() {
         final int version = ++requestVersion;
@@ -99,8 +94,7 @@ public final class TipsActivity extends AppCompatActivity {
                         cacheStatus.setText(R.string.tips_offline_content);
                         cacheStatus.setVisibility(View.VISIBLE);
                     } else {
-                        infoText.setText(getString(R.string.tips_error)
-                                + "\n\n" + getString(R.string.tips_fallback));
+                        infoText.setText(R.string.tips_fallback);
                         cacheStatus.setVisibility(View.GONE);
                     }
                 });
@@ -114,7 +108,7 @@ public final class TipsActivity extends AppCompatActivity {
     }
 
     private boolean isActive(int version) {
-        return version == requestVersion && !isFinishing() && !isDestroyed();
+        return hasSameAccount() && version == requestVersion && !isFinishing() && !isDestroyed();
     }
 
     private void loadImage(String url, int version) {

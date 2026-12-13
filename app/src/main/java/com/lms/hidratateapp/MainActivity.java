@@ -18,7 +18,7 @@ import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -34,7 +34,7 @@ import java.util.concurrent.Executors;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AccountActivity {
 
     private CircularProgressView circularProgress;
     private TextView tvCurrentWater;
@@ -50,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<Intent> settingsLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (!hasSameAccount()) return;
                 if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
                     int newGoal = result.getData().getIntExtra(SettingsActivity.RESULT_GOAL_ML, dailyGoalMl);
                     if (newGoal >= 500 && newGoal <= 10000 && newGoal % 250 == 0) {
@@ -58,7 +59,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
                 // Una importación desde Configuración puede haber incorporado consumos al día.
-                if (waterDatabase != null && isSameSession()) loadTodayRecords();
+                if (result.getResultCode() == Activity.RESULT_OK && !refreshDay()) loadTodayRecords();
             }
     );
 
@@ -68,18 +69,16 @@ public class MainActivity extends AppCompatActivity {
     private String activeDayKey;
     private String activeUid;
 
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!AuthSessionGuard.requireAuthenticated(this)) return;
+        if (isFinishing()) return;
         FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();
         if (signedInUser == null) return;
         activeUid = signedInUser.getUid();
         // Al entrar a una cuenta, se restaura solamente su configuración de avisos.
         ReminderScheduler.schedule(this);
         waterDatabase = new WaterDatabaseHelper(this);
-        activeDayKey = getDayKey();
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -87,12 +86,6 @@ public class MainActivity extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
-
-        TextView tvDate = findViewById(R.id.tvDate);
-        SimpleDateFormat sdfDate = new SimpleDateFormat("EEEE, d 'de' MMMM", Locale.forLanguageTag("es-AR"));
-        String rawDate = sdfDate.format(new Date());
-        String finalDate = rawDate.isEmpty() ? "" : rawDate.substring(0, 1).toUpperCase(Locale.forLanguageTag("es-AR")) + rawDate.substring(1);
-        tvDate.setText(finalDate);
 
         dailyGoalMl = HydrationPreferences.getDailyGoal(this);
         circularProgress = findViewById(R.id.circularProgress);
@@ -153,33 +146,20 @@ public class MainActivity extends AppCompatActivity {
         });
 
         updateUI();
-        loadTodayRecords();
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        if (isFinishing()) return;
-        if (!AuthSessionGuard.requireAuthenticated(this)) return;
-        if (!isSameSession()) {
-            // Evita mostrar datos de la cuenta A si la sesión cambió a la cuenta B.
-            Intent intent = new Intent(this, LoginActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-        }
     }
 
     private void addWater(int amount) {
-        if (!isSameSession()) return;
+        if (!hasSameAccount()) return;
+        refreshDay();
         final long timestamp = System.currentTimeMillis();
+        final String requestedDay = dayKey(timestamp);
         databaseExecutor.execute(() -> {
             try {
-                if (!isSameSession()) return;
+                if (!hasSameAccount()) return;
                 waterDatabase.insertRecord(activeUid, amount, timestamp);
-                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, System.currentTimeMillis());
+                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, timestamp);
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || !isSameSession()) return;
+                    if (isFinishing() || isDestroyed() || !canDisplay(requestedDay)) return;
                     int previous = currentWater;
                     displayRecords(today);
                     playWaterPourSound();
@@ -194,14 +174,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void removeRecord(WaterRecord record) {
-        if (!isSameSession()) return;
+        if (!hasSameAccount() || refreshDay() || !recordList.contains(record)) return;
+        final long timestamp = System.currentTimeMillis();
+        final String requestedDay = dayKey(timestamp);
         databaseExecutor.execute(() -> {
             try {
-                if (!isSameSession()) return;
+                if (!hasSameAccount() || !requestedDay.equals(dayKey(System.currentTimeMillis()))
+                        || !requestedDay.equals(dayKey(record.timestamp))) return;
                 boolean deleted = waterDatabase.deleteRecord(activeUid, record.id);
-                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, System.currentTimeMillis());
+                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, timestamp);
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || !isSameSession()) return;
+                    if (isFinishing() || isDestroyed() || !canDisplay(requestedDay)) return;
                     displayRecords(today);
                     if (deleted) {
                         playWaterEraseSound();
@@ -215,13 +198,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadTodayRecords() {
-        if (!isSameSession()) return;
+        final long timestamp = System.currentTimeMillis();
+        final String requestedDay = dayKey(timestamp);
+        if (!hasSameAccount()) return;
         databaseExecutor.execute(() -> {
             try {
-                if (!isSameSession()) return;
-                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, System.currentTimeMillis());
+                if (!hasSameAccount()) return;
+                List<WaterRecord> today = waterDatabase.findRecordsForDay(activeUid, timestamp);
                 runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed() && isSameSession()) displayRecords(today);
+                    if (!isFinishing() && !isDestroyed() && canDisplay(requestedDay)) displayRecords(today);
                 });
             } catch (RuntimeException exception) {
                 handleDatabaseError(exception);
@@ -242,29 +227,60 @@ public class MainActivity extends AppCompatActivity {
     private void handleDatabaseError(RuntimeException exception) {
         Log.e("HidratateApp", "Error de almacenamiento local", exception);
         runOnUiThread(() -> {
-            if (!isFinishing() && !isDestroyed()) {
+            if (!isFinishing() && !isDestroyed() && hasSameAccount()) {
                 Toast.makeText(this, R.string.database_error, Toast.LENGTH_LONG).show();
             }
         });
     }
 
-    private boolean isSameSession() {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        return activeUid != null && user != null && activeUid.equals(user.getUid());
+    private boolean canDisplay(String requestedDay) {
+        return hasSameAccount() && !refreshDay() && activeDayKey.equals(requestedDay);
     }
 
-    private String getDayKey() {
-        return new SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(new Date());
+    private static String dayKey(long timestamp) {
+        return new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date(timestamp))
+                + java.util.TimeZone.getDefault().getID();
     }
+
+    private boolean refreshDay() {
+        long now = System.currentTimeMillis();
+        String day = dayKey(now);
+        if (day.equals(activeDayKey)) return false;
+        activeDayKey = day;
+        Locale locale = Locale.forLanguageTag("es-AR");
+        android.icu.text.SimpleDateFormat dateFormat = new android.icu.text.SimpleDateFormat(getString(R.string.header_date_pattern), locale);
+        dateFormat.setContext(android.icu.text.DisplayContext.CAPITALIZATION_FOR_BEGINNING_OF_SENTENCE);
+        ((TextView) findViewById(R.id.tvDate)).setText(dateFormat.format(new Date(now)));
+        displayRecords(java.util.Collections.emptyList());
+        loadTodayRecords();
+        return true;
+    }
+
+    private final android.content.BroadcastReceiver clockReceiver = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context context, Intent intent) {
+            if (hasSameAccount()) refreshDay();
+        }
+    };
+    private boolean observingClock;
 
     @Override
     protected void onResume() {
         super.onResume();
-        String today = getDayKey();
-        if (activeDayKey != null && !today.equals(activeDayKey) && waterDatabase != null) {
-            activeDayKey = today;
-            loadTodayRecords();
-        }
+        if (isFinishing()) return;
+        android.content.IntentFilter filter = new android.content.IntentFilter(Intent.ACTION_DATE_CHANGED);
+        filter.addAction(Intent.ACTION_TIME_CHANGED);
+        filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+        registerReceiver(clockReceiver, filter);
+        observingClock = true;
+        refreshDay();
+    }
+
+    @Override
+    protected void onPause() {
+        if (observingClock) unregisterReceiver(clockReceiver);
+        observingClock = false;
+        super.onPause();
     }
 
     @Override
@@ -319,6 +335,7 @@ public class MainActivity extends AppCompatActivity {
             tvEmptyHistory.setVisibility(View.VISIBLE);
         } else {
             tvEmptyHistory.setVisibility(View.GONE);
+            SimpleDateFormat timeFormat = new SimpleDateFormat(getString(R.string.record_time_pattern), Locale.forLanguageTag("es-AR"));
             for (WaterRecord record : recordList) {
                 View rowView = inflater.inflate(R.layout.item_history, historyContainer, false);
                 TextView tvRecordAmount = rowView.findViewById(R.id.tvRecordAmount);
@@ -326,7 +343,7 @@ public class MainActivity extends AppCompatActivity {
                 ImageView btnDeleteRecord = rowView.findViewById(R.id.btnDeleteRecord);
 
                 tvRecordAmount.setText(getString(R.string.water_amount, String.valueOf(record.amount)));
-                tvRecordTime.setText(record.time);
+                tvRecordTime.setText(timeFormat.format(new Date(record.timestamp)));
 
                 btnDeleteRecord.setOnClickListener(v -> removeRecord(record));
 

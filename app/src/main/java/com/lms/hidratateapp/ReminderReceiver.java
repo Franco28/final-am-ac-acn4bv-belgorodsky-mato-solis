@@ -14,7 +14,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
         if (user == null || intent == null) return;
         String ownerUid = intent.getStringExtra(ReminderScheduler.EXTRA_REMINDER_UID);
         if (ownerUid == null || !ownerUid.equals(user.getUid())) return;
-        if (HydrationPreferences.remindersEnabled(context)) {
+        if (HydrationPreferences.remindersEnabled(context, ownerUid)) {
             ReminderNotifier.show(context);
         }
     }

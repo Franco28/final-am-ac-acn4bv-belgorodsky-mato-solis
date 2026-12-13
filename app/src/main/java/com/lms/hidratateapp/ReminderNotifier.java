@@ -17,7 +17,7 @@ public final class ReminderNotifier {
     public static boolean show(Context context) {
         if (!ReminderScheduler.canNotify(context)) return false;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) return false;
+        if (manager == null || !manager.areNotificationsEnabled()) return false;
 
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
@@ -25,6 +25,7 @@ public final class ReminderNotifier {
                     NotificationManager.IMPORTANCE_DEFAULT);
             channel.setDescription(context.getString(R.string.reminder_channel_description));
             manager.createNotificationChannel(channel);
+            if (manager.getNotificationChannel(CHANNEL_ID).getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
         }
 
         Intent openApp = new Intent(context, MainActivity.class);
@@ -41,7 +42,11 @@ public final class ReminderNotifier {
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true);
         if (Build.VERSION.SDK_INT < 26) builder.setPriority(Notification.PRIORITY_DEFAULT);
-        manager.notify(NOTIFICATION_ID, builder.build());
-        return true;
+        try {
+            manager.notify(NOTIFICATION_ID, builder.build());
+            return true;
+        } catch (SecurityException denied) {
+            return false;
+        }
     }
 }

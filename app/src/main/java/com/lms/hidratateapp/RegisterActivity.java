@@ -46,6 +46,12 @@ public final class RegisterActivity extends AppCompatActivity {
         backButton.setOnClickListener(view -> finish());
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (firebaseAuth.getCurrentUser() != null && registerButton.isEnabled()) openMainScreen();
+    }
+
     private void register() {
         String name = nameInput.getText().toString().trim();
         String email = emailInput.getText().toString().trim();
@@ -75,7 +81,8 @@ public final class RegisterActivity extends AppCompatActivity {
 
         setLoading(true);
         firebaseAuth.createUserWithEmailAndPassword(email, password)
-                .addOnCompleteListener(this, task -> {
+                .addOnCompleteListener(task -> {
+                    if (isDestroyed() || isFinishing()) return;
                     if (!task.isSuccessful()) {
                         setLoading(false);
                         Exception error = task.getException();
@@ -83,8 +90,8 @@ public final class RegisterActivity extends AppCompatActivity {
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
-                    FirebaseUser user = firebaseAuth.getCurrentUser();
-                    if (user == null) {
+                    FirebaseUser user = task.getResult().getUser();
+                    if (user == null || !user.getUid().equals(firebaseAuth.getUid())) {
                         setLoading(false);
                         Toast.makeText(this, R.string.auth_error_register,
                                 Toast.LENGTH_LONG).show();
@@ -93,7 +100,12 @@ public final class RegisterActivity extends AppCompatActivity {
                     UserProfileChangeRequest profile = new UserProfileChangeRequest.Builder()
                             .setDisplayName(name)
                             .build();
-                    user.updateProfile(profile).addOnCompleteListener(this, updateTask -> {
+                    user.updateProfile(profile).addOnCompleteListener(updateTask -> {
+                        if (isDestroyed() || isFinishing()) return;
+                        if (!user.getUid().equals(firebaseAuth.getUid())) {
+                            finish();
+                            return;
+                        }
                         if (!updateTask.isSuccessful()) {
                             Toast.makeText(this, R.string.auth_register_profile_warning,
                                     Toast.LENGTH_LONG).show();

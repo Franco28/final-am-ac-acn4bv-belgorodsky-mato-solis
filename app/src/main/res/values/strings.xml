@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es-AR">
     <string name="app_name">HidrateAPP</string>
     <string name="app_subtitle">Pequeños hábitos, grandes cambios</string>
 
+    <string name="header_date_pattern">EEEE, d \'de\' MMMM</string>
+    <string name="record_time_pattern">HH:mm</string>
     <string name="today">Hoy</string>
     <string name="settings">Configuración</string>
 
@@ -19,8 +21,6 @@
     <string name="glass_content_description">Vaso de agua</string>
     <string name="calendar_content_description">Fecha actual</string>
     <string name="delete_content_description">Eliminar registro</string>
-    <string name="home_content_description">Inicio</string>
-    <string name="settings_content_description">Configuración</string>
 
     <string name="water_amount">%1$s ml</string>
     <string name="goal_amount">de %1$s ml</string>
@@ -32,8 +32,6 @@
     <string name="error_amount_too_large">La cantidad máxima por registro es 5.000 ml.</string>
     <string name="record_deleted">Registro eliminado.</string>
     <string name="goal_reached">Felicitaciones! Has cumplido tu objetivo diario de agua.</string>
-    <string name="settings_future">Configuración disponible en una próxima pantalla.</string>
-    <string name="coming_soon">Próximamente</string>
 
     <string name="settings_daily_goal">Meta diaria</string>
     <string name="settings_goal_description">Elegí cuánta agua querés tomar por día</string>
@@ -71,7 +69,7 @@
     <string name="tips_title">Información sobre el agua</string>
     <string name="tips_description">Contenido informativo obtenido de Wikipedia</string>
     <string name="tips_loading">Cargando información…</string>
-    <string name="tips_fallback">El agua forma parte de nuestra vida cotidiana. Podés seguir usando HidrateAPP sin conexión a Internet para registrar tus consumos.</string>
+    <string name="tips_fallback">No se pudo cargar el contenido en este momento.\n\nEl agua forma parte de nuestra vida cotidiana. Podés seguir usando HidrateAPP sin conexión a Internet para registrar tus consumos.</string>
     <string name="tips_error">No se pudo cargar el contenido en este momento.</string>
     <string name="tips_retry">Reintentar</string>
     <string name="tips_source">Fuente: Wikipedia, artículo «Agua»</string>
@@ -84,7 +82,6 @@
     <string name="auth_email_hint">Correo electrónico</string>
     <string name="auth_password_hint">Contraseña</string>
     <string name="auth_login_button">Iniciar sesión</string>
-    <string name="auth_login_loading">Ingresando…</string>
     <string name="auth_error_email">Ingresá un correo electrónico válido.</string>
     <string name="auth_error_password">Ingresá tu contraseña.</string>
     <string name="auth_error_sign_in">No se pudo iniciar sesión. Revisá el correo y la contraseña.</string>
@@ -100,7 +97,6 @@
     <string name="auth_confirm_password_hint">Repetir contraseña</string>
     <string name="auth_register_button">Registrarme</string>
     <string name="auth_register_back">Ya tengo cuenta</string>
-    <string name="auth_error_name">Ingresá tu nombre.</string>
     <string name="auth_error_password_length">La contraseña debe tener al menos 6 caracteres.</string>
     <string name="auth_error_password_mismatch">Las contraseñas no coinciden.</string>
     <string name="auth_error_register">No se pudo crear la cuenta. Revisá los datos e intentá nuevamente.</string>
@@ -133,7 +129,10 @@
     <string name="legacy_import_warning">Estos registros se guardaron antes de crear cuentas. No es posible verificar de quién son. Importalos solamente si son tuyos y este dispositivo es de uso personal. La asignación no se puede deshacer automáticamente.</string>
     <string name="legacy_import_cancel">Cancelar</string>
     <string name="legacy_import_confirm">Importar</string>
-    <string name="legacy_import_result">Se importaron %1$d consumos a tu cuenta.</string>
+    <plurals name="legacy_import_result">
+        <item quantity="one">Se importó %1$d consumo a tu cuenta.</item>
+        <item quantity="other">Se importaron %1$d consumos a tu cuenta.</item>
+    </plurals>
     <string name="legacy_import_error">No se pudieron importar los consumos antiguos.</string>
     <string name="tips_online_content">Contenido actualizado desde Wikipedia.</string>
     <string name="tips_offline_content">Mostrando el contenido guardado de la última consulta. La imagen necesita conexión.</string>

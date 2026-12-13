@@ -59,12 +59,16 @@ public final class UserProfileRepository {
         profile.put("email", user.getEmail());
         profile.put("createdAt", FieldValue.serverTimestamp());
 
-        db.collection("users").document(uid).set(profile)
-                .addOnSuccessListener(activity, unused -> {
-                    if (stillSameUser(uid)) callback.onSaved();
+        com.google.firebase.firestore.DocumentReference document = db.collection("users").document(uid);
+        db.runTransaction(transaction -> {
+            if (!transaction.get(document).exists()) transaction.set(document, profile);
+            return null;
+        })
+                .addOnSuccessListener(unused -> {
+                    if (!activity.isDestroyed() && !activity.isFinishing() && stillSameUser(uid)) callback.onSaved();
                 })
-                .addOnFailureListener(activity, error -> {
-                    if (stillSameUser(uid)) callback.onError(error);
+                .addOnFailureListener(error -> {
+                    if (!activity.isDestroyed() && !activity.isFinishing() && stillSameUser(uid)) callback.onError(error);
                 });
     }
 
@@ -89,8 +93,12 @@ public final class UserProfileRepository {
             return;
         }
         String uid = user.getUid();
-        db.collection("users").document(uid).update("displayName", name)
-                .addOnSuccessListener(activity, unused -> {
+        com.google.firebase.firestore.DocumentReference document = db.collection("users").document(uid);
+        db.runTransaction(transaction -> {
+            transaction.update(document, "displayName", name);
+            return null;
+        })
+                .addOnSuccessListener(unused -> {
                     if (!stillSameUser(uid)) return;
                     UserProfileChangeRequest change = new UserProfileChangeRequest.Builder()
                             .setDisplayName(name).build();
@@ -129,16 +137,17 @@ public final class UserProfileRepository {
         String uid = user.getUid();
         db.collection("users").document(uid).get(Source.SERVER)
                 .addOnSuccessListener(activity, snapshot -> {
-                    if (!stillSameUser(uid)) {
-                        callback.onError(new IllegalStateException("La sesión cambió durante la consulta."));
-                        return;
-                    }
+                    if (!stillSameUser(uid)) return;
                     if (!snapshot.exists()) {
                         callback.onMissing();
                         return;
                     }
                     String name = nonNullString(snapshot, "displayName");
                     String email = nonNullString(snapshot, "email");
+                    if (!validDisplayName(name) || !email.equals(user.getEmail())) {
+                        callback.onError(new IllegalStateException("Los datos del perfil son inválidos."));
+                        return;
+                    }
                     callback.onLoaded(new Profile(name, email));
                 })
                 .addOnFailureListener(activity, error -> {
@@ -152,7 +161,7 @@ public final class UserProfileRepository {
     }
 
     private static String nonNullString(DocumentSnapshot snapshot, String field) {
-        String value = snapshot.getString(field);
-        return value == null ? "" : value;
+        Object value = snapshot.get(field);
+        return value instanceof String ? (String) value : "";
     }
 }

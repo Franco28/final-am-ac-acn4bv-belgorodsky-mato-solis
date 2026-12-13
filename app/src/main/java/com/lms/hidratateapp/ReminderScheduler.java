@@ -35,13 +35,13 @@ public final class ReminderScheduler {
             cancel(context);
             return;
         }
-        if (!HydrationPreferences.remindersEnabled(context) || !canNotify(context)) {
+        if (!HydrationPreferences.remindersEnabled(context, user.getUid()) || !canNotify(context)) {
             cancel(context);
             return;
         }
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager == null) throw new IllegalStateException("AlarmManager no disponible");
-        int minutes = HydrationPreferences.getReminderInterval(context);
+        int minutes = HydrationPreferences.getReminderInterval(context, user.getUid());
         long interval = minutes * 60_000L;
         manager.setInexactRepeating(AlarmManager.RTC_WAKEUP,
                 System.currentTimeMillis() + interval,

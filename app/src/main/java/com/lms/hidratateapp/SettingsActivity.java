@@ -27,12 +27,11 @@ import com.google.firebase.auth.FirebaseUser;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 
 import java.text.NumberFormat;
 import java.util.Locale;
 
-public class SettingsActivity extends AppCompatActivity {
+public class SettingsActivity extends AccountActivity {
 
     public static final String EXTRA_CURRENT_GOAL_ML = "com.lms.hidratateapp.CURRENT_GOAL_ML";
     public static final String EXTRA_TODAY_CONSUMED_ML = "com.lms.hidratateapp.TODAY_CONSUMED_ML";
@@ -63,6 +62,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!hasSameAccount()) return;
                 if (granted) {
                     activateReminders();
                 } else {
@@ -77,7 +77,7 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!AuthSessionGuard.requireAuthenticated(this)) return;
+        if (isFinishing()) return;
         setContentView(R.layout.activity_settings);
         FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();
         if (signedInUser == null) return;
@@ -104,8 +104,7 @@ public class SettingsActivity extends AppCompatActivity {
         Button btnOpenTips = findViewById(R.id.btnOpenTips);
         Button btnLogout = findViewById(R.id.btnLogout);
         TextView tvSessionEmail = findViewById(R.id.tvSessionEmail);
-        String currentEmail = com.google.firebase.auth.FirebaseAuth.getInstance()
-                .getCurrentUser().getEmail();
+        String currentEmail = signedInUser.getEmail();
         tvSessionEmail.setText(getString(R.string.auth_session_email,
                 java.util.Objects.toString(currentEmail, "")));
         btnLogout.setOnClickListener(v -> signOut());
@@ -135,7 +134,7 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!isFinishing() && AuthSessionGuard.requireAuthenticated(this)) {
+        if (!isFinishing() && hasSameAccount()) {
             loadProfileFromFirestore();
             refreshLegacyImportState();
         }
@@ -180,6 +179,8 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void finishProfileLoading() {
+        btnCreateCloudProfile.setEnabled(true);
+        btnSaveCloudProfile.setEnabled(true);
         progressCloudProfile.setVisibility(View.GONE);
         btnReloadCloudProfile.setEnabled(true);
     }
@@ -191,6 +192,7 @@ public class SettingsActivity extends AppCompatActivity {
             etCloudProfileName.requestFocus();
             return;
         }
+        btnReloadCloudProfile.setEnabled(false);
         btnSaveCloudProfile.setEnabled(false);
         profileRepository.updateCurrentDisplayName(this, name,
                 new UserProfileRepository.UpdateCallback() {
@@ -212,6 +214,7 @@ public class SettingsActivity extends AppCompatActivity {
 
                     @Override
                     public void onError(@NonNull Exception error) {
+                        btnReloadCloudProfile.setEnabled(true);
                         btnSaveCloudProfile.setEnabled(true);
                         Toast.makeText(SettingsActivity.this,
                                 R.string.profile_save_error, Toast.LENGTH_LONG).show();
@@ -229,6 +232,7 @@ public class SettingsActivity extends AppCompatActivity {
         String displayName = user.getDisplayName();
         String name = UserProfileRepository.validDisplayName(displayName)
                 ? displayName : getString(R.string.profile_default_name);
+        btnReloadCloudProfile.setEnabled(false);
         btnCreateCloudProfile.setEnabled(false);
         profileRepository.createCurrentProfile(this, name,
                 new UserProfileRepository.SaveCallback() {
@@ -242,17 +246,12 @@ public class SettingsActivity extends AppCompatActivity {
 
                     @Override
                     public void onError(@NonNull Exception error) {
+                        btnReloadCloudProfile.setEnabled(true);
                         btnCreateCloudProfile.setEnabled(true);
                         Toast.makeText(SettingsActivity.this,
                                 R.string.profile_creation_error, Toast.LENGTH_LONG).show();
                     }
                 });
-    }
-
-    private boolean hasSameAccount() {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        return signedInUid != null && user != null
-                && java.util.Objects.equals(signedInUid, user.getUid());
     }
 
     private void refreshLegacyImportState() {
@@ -292,7 +291,7 @@ public class SettingsActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || !hasSameAccount()) return;
                     Toast.makeText(this,
-                            getString(R.string.legacy_import_result, count),
+                            getResources().getQuantityString(R.plurals.legacy_import_result, count, count),
                             Toast.LENGTH_LONG).show();
                     // Al volver a Inicio se consulta SQLite otra vez y se refleja el historial.
                     // No modificamos la meta desde este flujo: los cambios sin guardar se descartan.
@@ -302,7 +301,7 @@ public class SettingsActivity extends AppCompatActivity {
             } catch (RuntimeException error) {
                 Log.e("HidrateAPP", "Error al importar registros antiguos", error);
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
+                    if (isFinishing() || isDestroyed() || !hasSameAccount()) return;
                     btnImportLegacyWater.setEnabled(true);
                     Toast.makeText(this, R.string.legacy_import_error, Toast.LENGTH_LONG).show();
                 });
@@ -320,6 +319,7 @@ public class SettingsActivity extends AppCompatActivity {
     private void signOut() {
         // Cancelamos alarmas, pero conservamos la preferencia de esta cuenta.
         ReminderScheduler.cancel(this);
+        androidx.core.app.NotificationManagerCompat.from(this).cancelAll();
         com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
 
         Intent intent = new Intent(this, LoginActivity.class);
@@ -342,7 +342,9 @@ public class SettingsActivity extends AppCompatActivity {
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (!hasSameAccount()) return;
                 int minutes = position == 0 ? 30 : 60;
+                if (minutes == HydrationPreferences.getReminderInterval(SettingsActivity.this, signedInUid)) return;
                 HydrationPreferences.saveReminderInterval(SettingsActivity.this, minutes);
                 if (HydrationPreferences.remindersEnabled(SettingsActivity.this)) {
                     ReminderScheduler.schedule(SettingsActivity.this);
@@ -354,6 +356,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
 
         remindersSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (!hasSameAccount()) return;
             if (!checked) {
                 HydrationPreferences.saveRemindersEnabled(this, false);
                 ReminderScheduler.cancel(this);
@@ -399,7 +402,8 @@ public class SettingsActivity extends AppCompatActivity {
     private void saveGoal() {
         Intent data = new Intent();
         data.putExtra(RESULT_GOAL_ML, selectedGoalMl);
-        HydrationPreferences.saveDailyGoal(this, selectedGoalMl);
+        if (!hasSameAccount()) return;
+        HydrationPreferences.saveDailyGoal(this, signedInUid, selectedGoalMl);
         setResult(Activity.RESULT_OK, data);
         Toast.makeText(this, R.string.settings_goal_saved, Toast.LENGTH_SHORT).show();
         finish();

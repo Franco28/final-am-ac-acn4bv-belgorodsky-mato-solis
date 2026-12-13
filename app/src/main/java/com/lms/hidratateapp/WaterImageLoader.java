@@ -25,6 +25,7 @@ public final class WaterImageLoader {
     }
 
     private final OkHttpClient client = new OkHttpClient.Builder()
+            .followRedirects(false)
             .callTimeout(15, TimeUnit.SECONDS)
             .build();
     private Call currentCall;
