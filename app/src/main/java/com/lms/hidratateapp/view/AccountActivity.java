@@ -1,4 +1,4 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.view;
 
 import android.content.Intent;
 import android.os.Bundle;

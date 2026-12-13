@@ -1,19 +1,15 @@
-package com.lms.hidratateapp;
-
-import android.app.Activity;
+package com.lms.hidratateapp.model.repository;
 
 import androidx.annotation.NonNull;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FieldValue;
-
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Source;
 import java.util.HashMap;
 import java.util.Map;
-import com.google.firebase.firestore.Source;
 
 /** Operaciones del perfil de la cuenta autenticada en users/{uid}. */
 public final class UserProfileRepository {
@@ -39,11 +35,11 @@ public final class UserProfileRepository {
     }
 
     /** Crea el perfil del usuario autenticado, sin guardar contraseñas. */
-    public void createCurrentProfile(@NonNull Activity activity,
+    public void createCurrentProfile(@NonNull String expectedUid,
                                      @NonNull String displayName,
                                      @NonNull SaveCallback callback) {
         FirebaseUser user = auth.getCurrentUser();
-        if (user == null || user.getEmail() == null) {
+        if (user == null || !expectedUid.equals(user.getUid()) || user.getEmail() == null) {
             callback.onError(new IllegalStateException("Falta una cuenta autenticada con correo."));
             return;
         }
@@ -65,10 +61,10 @@ public final class UserProfileRepository {
             return null;
         })
                 .addOnSuccessListener(unused -> {
-                    if (!activity.isDestroyed() && !activity.isFinishing() && stillSameUser(uid)) callback.onSaved();
+                    if (stillSameUser(uid)) callback.onSaved();
                 })
                 .addOnFailureListener(error -> {
-                    if (!activity.isDestroyed() && !activity.isFinishing() && stillSameUser(uid)) callback.onError(error);
+                    if (stillSameUser(uid)) callback.onError(error);
                 });
     }
 
@@ -79,11 +75,11 @@ public final class UserProfileRepository {
     }
 
     /** Modifica solo displayName; el servidor verifica UID y campos modificados. */
-    public void updateCurrentDisplayName(@NonNull Activity activity,
+    public void updateCurrentDisplayName(@NonNull String expectedUid,
                                          @NonNull String displayName,
                                          @NonNull UpdateCallback callback) {
         FirebaseUser user = auth.getCurrentUser();
-        if (user == null) {
+        if (user == null || !expectedUid.equals(user.getUid())) {
             callback.onError(new IllegalStateException("No existe una sesión autenticada."));
             return;
         }
@@ -102,13 +98,13 @@ public final class UserProfileRepository {
                     if (!stillSameUser(uid)) return;
                     UserProfileChangeRequest change = new UserProfileChangeRequest.Builder()
                             .setDisplayName(name).build();
-                    user.updateProfile(change).addOnCompleteListener(activity, task -> {
+                    user.updateProfile(change).addOnCompleteListener(task -> {
                         if (!stillSameUser(uid)) return;
                         if (task.isSuccessful()) callback.onSaved();
                         else callback.onSavedWithAuthWarning();
                     });
                 })
-                .addOnFailureListener(activity, error -> {
+                .addOnFailureListener(error -> {
                     if (stillSameUser(uid)) callback.onError(error);
                 });
     }
@@ -127,16 +123,16 @@ public final class UserProfileRepository {
      * Solicita el documento al servidor: no confunde datos cacheados con una lectura
      * remota de Firestore. Requiere Firebase Auth y conexión a Internet.
      */
-    public void loadCurrentProfile(@NonNull Activity activity, @NonNull LoadCallback callback) {
+    public void loadCurrentProfile(@NonNull String expectedUid,  @NonNull LoadCallback callback) {
         FirebaseUser user = auth.getCurrentUser();
-        if (user == null) {
+        if (user == null || !expectedUid.equals(user.getUid())) {
             callback.onError(new IllegalStateException("No existe una sesión autenticada."));
             return;
         }
 
         String uid = user.getUid();
         db.collection("users").document(uid).get(Source.SERVER)
-                .addOnSuccessListener(activity, snapshot -> {
+                .addOnSuccessListener(snapshot -> {
                     if (!stillSameUser(uid)) return;
                     if (!snapshot.exists()) {
                         callback.onMissing();
@@ -150,7 +146,7 @@ public final class UserProfileRepository {
                     }
                     callback.onLoaded(new Profile(name, email));
                 })
-                .addOnFailureListener(activity, error -> {
+                .addOnFailureListener(error -> {
                     if (stillSameUser(uid)) callback.onError(error);
                 });
     }

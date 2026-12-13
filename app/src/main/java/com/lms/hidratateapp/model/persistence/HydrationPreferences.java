@@ -1,10 +1,10 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.model.persistence;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.lms.hidratateapp.model.HydrationRules;
 
 /** Los ajustes se guardan en un archivo distinto para cada UID autenticado. */
 public final class HydrationPreferences {
@@ -35,7 +35,7 @@ public final class HydrationPreferences {
         return remindersEnabled(context, currentUid());
     }
 
-    static boolean remindersEnabled(Context context, String uid) {
+    public static boolean remindersEnabled(Context context, String uid) {
         return forUid(context, uid).getBoolean(KEY_REMINDERS_ENABLED, false);
     }
 
@@ -43,7 +43,7 @@ public final class HydrationPreferences {
         saveRemindersEnabled(context, currentUid(), enabled);
     }
 
-    static void saveRemindersEnabled(Context context, String uid, boolean enabled) {
+    public static void saveRemindersEnabled(Context context, String uid, boolean enabled) {
         forUid(context, uid).edit().putBoolean(KEY_REMINDERS_ENABLED, enabled).apply();
     }
 
@@ -51,7 +51,7 @@ public final class HydrationPreferences {
         return getReminderInterval(context, currentUid());
     }
 
-    static int getReminderInterval(Context context, String uid) {
+    public static int getReminderInterval(Context context, String uid) {
         int minutes = forUid(context, uid).getInt(KEY_REMINDER_INTERVAL, 60);
         return minutes == 30 ? 30 : 60;
     }
@@ -60,7 +60,7 @@ public final class HydrationPreferences {
         saveReminderInterval(context, currentUid(), minutes);
     }
 
-    static void saveReminderInterval(Context context, String uid, int minutes) {
+    public static void saveReminderInterval(Context context, String uid, int minutes) {
         if (minutes != 30 && minutes != 60) {
             throw new IllegalArgumentException("Intervalo inválido");
         }
@@ -71,17 +71,17 @@ public final class HydrationPreferences {
         return getDailyGoal(context, currentUid());
     }
 
-    static int getDailyGoal(Context context, String uid) {
+    public static int getDailyGoal(Context context, String uid) {
         int goal = forUid(context, uid).getInt(KEY_GOAL_ML, DEFAULT_GOAL_ML);
-        return goal >= 500 && goal <= 10000 && goal % 250 == 0 ? goal : DEFAULT_GOAL_ML;
+        return HydrationRules.validGoal(goal) ? goal : DEFAULT_GOAL_ML;
     }
 
     public static void saveDailyGoal(Context context, int value) {
         saveDailyGoal(context, currentUid(), value);
     }
 
-    static void saveDailyGoal(Context context, String uid, int value) {
-        if (value < 500 || value > 10000 || value % 250 != 0) {
+    public static void saveDailyGoal(Context context, String uid, int value) {
+        if (!HydrationRules.validGoal(value)) {
             throw new IllegalArgumentException("Meta diaria inválida");
         }
         forUid(context, uid).edit().putInt(KEY_GOAL_ML, value).apply();

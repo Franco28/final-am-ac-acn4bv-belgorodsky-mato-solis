@@ -1,4 +1,4 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.service;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import com.lms.hidratateapp.R;
+import com.lms.hidratateapp.view.MainActivity;
 
 public final class ReminderNotifier {
     private static final String CHANNEL_ID = "hydration_reminders";

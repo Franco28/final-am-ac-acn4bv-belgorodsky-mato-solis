@@ -1,20 +1,19 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.model.repository;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
+import com.lms.hidratateapp.model.WaterArticle;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
-
 import okhttp3.Call;
 import okhttp3.Callback;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Obtiene el texto y la URL de imagen de Wikipedia fuera del hilo principal. */
 public final class WaterArticleRepository {

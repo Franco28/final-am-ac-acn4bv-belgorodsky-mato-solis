@@ -3,9 +3,11 @@ package com.lms.hidratateapp;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.lms.hidratateapp.model.persistence.HydrationPreferences;
+import com.lms.hidratateapp.service.ReminderNotifier;
+import com.lms.hidratateapp.service.ReminderScheduler;
 
 public final class ReminderReceiver extends BroadcastReceiver {
     @Override

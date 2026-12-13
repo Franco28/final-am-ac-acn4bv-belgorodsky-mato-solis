@@ -105,7 +105,7 @@
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="@dimen/spacing_lg">
 
-                <com.lms.hidratateapp.CircularProgressView
+                <com.lms.hidratateapp.view.CircularProgressView
                     android:id="@+id/circularProgress"
                     android:layout_width="@dimen/progress_view_size"
                     android:layout_height="@dimen/progress_view_size"

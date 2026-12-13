@@ -1,51 +1,46 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.view;
 
 import android.Manifest;
-import android.app.AlertDialog;
-import android.util.Log;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.Spinner;
-
+import android.widget.TextView;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.widget.SwitchCompat;
-import android.content.Intent;
-import android.os.Bundle;
-import android.widget.Button;
-import android.widget.TextView;
-import android.widget.EditText;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
-import android.widget.Toast;
-
-import androidx.annotation.NonNull;
-
+import com.lms.hidratateapp.R;
+import com.lms.hidratateapp.controller.SettingsController;
+import com.lms.hidratateapp.model.HydrationRules;
+import com.lms.hidratateapp.model.repository.UserProfileRepository;
+import com.lms.hidratateapp.service.ReminderNotifier;
 import java.text.NumberFormat;
 import java.util.Locale;
 
-public class SettingsActivity extends AccountActivity {
+public class SettingsActivity extends AccountActivity implements SettingsController.Listener {
 
     public static final String EXTRA_CURRENT_GOAL_ML = "com.lms.hidratateapp.CURRENT_GOAL_ML";
     public static final String EXTRA_TODAY_CONSUMED_ML = "com.lms.hidratateapp.TODAY_CONSUMED_ML";
     public static final String RESULT_GOAL_ML = "com.lms.hidratateapp.NEW_GOAL_ML";
 
-    private static final int MIN_GOAL_ML = 500;
-    private static final int MAX_GOAL_ML = 10000;
     private static final int STEP_ML = 250;
 
     private final NumberFormat formatter = NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-AR"));
     private TextView tvSettingsGoal;
     private int selectedGoalMl;
     private SwitchCompat remindersSwitch;
-    private final UserProfileRepository profileRepository = new UserProfileRepository();
     private TextView tvCloudProfileName;
     private TextView tvCloudProfileEmail;
     private TextView tvCloudProfileStatus;
@@ -56,9 +51,7 @@ public class SettingsActivity extends AccountActivity {
     private Button btnCreateCloudProfile;
     private View legacyRecordsCard;
     private Button btnImportLegacyWater;
-    private final ExecutorService legacyExecutor = Executors.newSingleThreadExecutor();
-    private WaterDatabaseHelper legacyDatabase;
-    private String signedInUid;
+    private SettingsController controller;
 
     private final ActivityResultLauncher<String> permissionRequest = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -67,8 +60,7 @@ public class SettingsActivity extends AccountActivity {
                     activateReminders();
                 } else {
                     remindersSwitch.setChecked(false);
-                    HydrationPreferences.saveRemindersEnabled(this, false);
-                    ReminderScheduler.cancel(this);
+                    controller.reminders(false);
                     Toast.makeText(this, R.string.reminder_permission_denied, Toast.LENGTH_LONG).show();
                 }
             }
@@ -81,16 +73,13 @@ public class SettingsActivity extends AccountActivity {
         setContentView(R.layout.activity_settings);
         FirebaseUser signedInUser = FirebaseAuth.getInstance().getCurrentUser();
         if (signedInUser == null) return;
-        signedInUid = signedInUser.getUid();
-        legacyDatabase = new WaterDatabaseHelper(this);
+        controller = new SettingsController(this, signedInUser.getUid(), this);
         legacyRecordsCard = findViewById(R.id.legacyRecordsCard);
         btnImportLegacyWater = findViewById(R.id.btnImportLegacyWater);
         btnImportLegacyWater.setOnClickListener(v -> confirmLegacyImport());
 
-        selectedGoalMl = getIntent().getIntExtra(EXTRA_CURRENT_GOAL_ML, 2000);
-        if (selectedGoalMl < MIN_GOAL_ML || selectedGoalMl > MAX_GOAL_ML) {
-            selectedGoalMl = 2000;
-        }
+        selectedGoalMl = savedInstanceState == null ? getIntent().getIntExtra(EXTRA_CURRENT_GOAL_ML, controller.goal()) : savedInstanceState.getInt("selectedGoal", controller.goal());
+        if (!HydrationRules.validGoal(selectedGoalMl)) selectedGoalMl = controller.goal();
 
         tvSettingsGoal = findViewById(R.id.tvSettingsGoal);
         TextView tvSettingsToday = findViewById(R.id.tvSettingsToday);
@@ -136,7 +125,7 @@ public class SettingsActivity extends AccountActivity {
         super.onStart();
         if (!isFinishing() && hasSameAccount()) {
             loadProfileFromFirestore();
-            refreshLegacyImportState();
+            controller.legacy(false);
         }
     }
 
@@ -147,35 +136,7 @@ public class SettingsActivity extends AccountActivity {
         etCloudProfileName.setVisibility(View.GONE);
         progressCloudProfile.setVisibility(View.VISIBLE);
         tvCloudProfileStatus.setText(R.string.profile_loading);
-        profileRepository.loadCurrentProfile(this, new UserProfileRepository.LoadCallback() {
-            @Override
-            public void onLoaded(@NonNull UserProfileRepository.Profile profile) {
-                finishProfileLoading();
-                tvCloudProfileName.setText(profile.displayName.isEmpty()
-                        ? getString(R.string.profile_name_empty) : profile.displayName);
-                tvCloudProfileEmail.setText(profile.email.isEmpty()
-                        ? getString(R.string.profile_email_empty) : profile.email);
-                tvCloudProfileStatus.setText(R.string.profile_loaded);
-                etCloudProfileName.setText(profile.displayName);
-                etCloudProfileName.setVisibility(View.VISIBLE);
-                btnSaveCloudProfile.setVisibility(View.VISIBLE);
-            }
-
-            @Override
-            public void onMissing() {
-                finishProfileLoading();
-                tvCloudProfileName.setText(R.string.profile_name_empty);
-                tvCloudProfileEmail.setText(R.string.profile_email_empty);
-                tvCloudProfileStatus.setText(R.string.profile_missing);
-                btnCreateCloudProfile.setVisibility(View.VISIBLE);
-            }
-
-            @Override
-            public void onError(@NonNull Exception error) {
-                finishProfileLoading();
-                tvCloudProfileStatus.setText(R.string.profile_error);
-            }
-        });
+        controller.loadCurrentProfile();
     }
 
     private void finishProfileLoading() {
@@ -194,80 +155,19 @@ public class SettingsActivity extends AccountActivity {
         }
         btnReloadCloudProfile.setEnabled(false);
         btnSaveCloudProfile.setEnabled(false);
-        profileRepository.updateCurrentDisplayName(this, name,
-                new UserProfileRepository.UpdateCallback() {
-                    @Override
-                    public void onSaved() {
-                        btnSaveCloudProfile.setEnabled(true);
-                        Toast.makeText(SettingsActivity.this,
-                                R.string.profile_saved, Toast.LENGTH_SHORT).show();
-                        loadProfileFromFirestore();
-                    }
-
-                    @Override
-                    public void onSavedWithAuthWarning() {
-                        btnSaveCloudProfile.setEnabled(true);
-                        Toast.makeText(SettingsActivity.this,
-                                R.string.profile_save_warning, Toast.LENGTH_LONG).show();
-                        loadProfileFromFirestore();
-                    }
-
-                    @Override
-                    public void onError(@NonNull Exception error) {
-                        btnReloadCloudProfile.setEnabled(true);
-                        btnSaveCloudProfile.setEnabled(true);
-                        Toast.makeText(SettingsActivity.this,
-                                R.string.profile_save_error, Toast.LENGTH_LONG).show();
-                    }
-                });
+        controller.updateCurrentDisplayName(name);
     }
 
     /** Recuperación de cuentas de Auth creadas antes de agregar Firestore. */
     private void recoverMissingProfile() {
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
-            AuthSessionGuard.requireAuthenticated(this);
-            return;
-        }
-        String displayName = user.getDisplayName();
-        String name = UserProfileRepository.validDisplayName(displayName)
-                ? displayName : getString(R.string.profile_default_name);
         btnReloadCloudProfile.setEnabled(false);
         btnCreateCloudProfile.setEnabled(false);
-        profileRepository.createCurrentProfile(this, name,
-                new UserProfileRepository.SaveCallback() {
-                    @Override
-                    public void onSaved() {
-                        btnCreateCloudProfile.setEnabled(true);
-                        Toast.makeText(SettingsActivity.this,
-                                R.string.profile_recovered, Toast.LENGTH_SHORT).show();
-                        loadProfileFromFirestore();
-                    }
-
-                    @Override
-                    public void onError(@NonNull Exception error) {
-                        btnReloadCloudProfile.setEnabled(true);
-                        btnCreateCloudProfile.setEnabled(true);
-                        Toast.makeText(SettingsActivity.this,
-                                R.string.profile_creation_error, Toast.LENGTH_LONG).show();
-                    }
-                });
+        controller.createCurrentProfile(getString(R.string.profile_default_name));
     }
 
-    private void refreshLegacyImportState() {
-        if (legacyDatabase == null || !hasSameAccount()) return;
-        legacyExecutor.execute(() -> {
-            try {
-                int legacyCount = legacyDatabase.countLegacyRecords();
-                runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed() && hasSameAccount()) {
-                        legacyRecordsCard.setVisibility(legacyCount > 0 ? View.VISIBLE : View.GONE);
-                    }
-                });
-            } catch (RuntimeException error) {
-                Log.e("HidrateAPP", "No se pudo consultar el historial antiguo", error);
-            }
-        });
+    @Override
+    public void legacyCount(int count) {
+        legacyRecordsCard.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
     }
 
     private void confirmLegacyImport() {
@@ -281,46 +181,36 @@ public class SettingsActivity extends AccountActivity {
     }
 
     private void importLegacyRecords() {
-        if (!hasSameAccount() || legacyDatabase == null) return;
         btnImportLegacyWater.setEnabled(false);
-        final String ownerUid = signedInUid;
-        legacyExecutor.execute(() -> {
-            try {
-                if (!hasSameAccount()) return;
-                int count = legacyDatabase.claimLegacyRecords(ownerUid);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || !hasSameAccount()) return;
-                    Toast.makeText(this,
-                            getResources().getQuantityString(R.plurals.legacy_import_result, count, count),
-                            Toast.LENGTH_LONG).show();
-                    // Al volver a Inicio se consulta SQLite otra vez y se refleja el historial.
-                    // No modificamos la meta desde este flujo: los cambios sin guardar se descartan.
-                    setResult(Activity.RESULT_OK);
-                    finish();
-                });
-            } catch (RuntimeException error) {
-                Log.e("HidrateAPP", "Error al importar registros antiguos", error);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed() || !hasSameAccount()) return;
-                    btnImportLegacyWater.setEnabled(true);
-                    Toast.makeText(this, R.string.legacy_import_error, Toast.LENGTH_LONG).show();
-                });
-            }
-        });
+        controller.legacy(true);
+    }
+
+    public void imported(int count) {
+        Toast.makeText(this, getResources().getQuantityString(R.plurals.legacy_import_result, count, count),
+                Toast.LENGTH_LONG).show();
+        setResult(Activity.RESULT_OK);
+        finish();
+    }
+
+    public void importError() {
+        btnImportLegacyWater.setEnabled(true);
+        Toast.makeText(this, R.string.legacy_import_error, Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putInt("selectedGoal", selectedGoalMl);
     }
 
     @Override
     protected void onDestroy() {
-        if (legacyDatabase != null) legacyExecutor.execute(legacyDatabase::close);
-        legacyExecutor.shutdown();
+        if (controller != null) controller.close();
         super.onDestroy();
     }
 
     private void signOut() {
-        // Cancelamos alarmas, pero conservamos la preferencia de esta cuenta.
-        ReminderScheduler.cancel(this);
-        androidx.core.app.NotificationManagerCompat.from(this).cancelAll();
-        com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+        controller.signOut();
 
         Intent intent = new Intent(this, LoginActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -336,19 +226,15 @@ public class SettingsActivity extends AccountActivity {
                 this, R.array.reminder_intervals, android.R.layout.simple_spinner_item);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(adapter);
-        spinner.setSelection(HydrationPreferences.getReminderInterval(this) == 30 ? 0 : 1);
-        remindersSwitch.setChecked(HydrationPreferences.remindersEnabled(this) && ReminderScheduler.canNotify(this));
+        spinner.setSelection(controller.interval() == 30 ? 0 : 1);
+        remindersSwitch.setChecked(controller.remindersEnabled());
 
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 if (!hasSameAccount()) return;
                 int minutes = position == 0 ? 30 : 60;
-                if (minutes == HydrationPreferences.getReminderInterval(SettingsActivity.this, signedInUid)) return;
-                HydrationPreferences.saveReminderInterval(SettingsActivity.this, minutes);
-                if (HydrationPreferences.remindersEnabled(SettingsActivity.this)) {
-                    ReminderScheduler.schedule(SettingsActivity.this);
-                }
+                controller.interval(minutes);
             }
 
             @Override
@@ -358,8 +244,7 @@ public class SettingsActivity extends AccountActivity {
         remindersSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (!hasSameAccount()) return;
             if (!checked) {
-                HydrationPreferences.saveRemindersEnabled(this, false);
-                ReminderScheduler.cancel(this);
+                controller.reminders(false);
                 return;
             }
             if (Build.VERSION.SDK_INT >= 33 &&
@@ -380,14 +265,13 @@ public class SettingsActivity extends AccountActivity {
     }
 
     private void activateReminders() {
-        HydrationPreferences.saveRemindersEnabled(this, true);
+        controller.reminders(true);
         remindersSwitch.setChecked(true);
-        ReminderScheduler.schedule(this);
     }
 
     private void changeGoal(int increment) {
-        int updated = selectedGoalMl + increment;
-        if (updated < MIN_GOAL_ML || updated > MAX_GOAL_ML) {
+        int updated = controller.adjustedGoal(selectedGoalMl, increment);
+        if (updated == selectedGoalMl) {
             Toast.makeText(this, R.string.settings_goal_limits, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -403,9 +287,77 @@ public class SettingsActivity extends AccountActivity {
         Intent data = new Intent();
         data.putExtra(RESULT_GOAL_ML, selectedGoalMl);
         if (!hasSameAccount()) return;
-        HydrationPreferences.saveDailyGoal(this, signedInUid, selectedGoalMl);
+        controller.saveGoal(selectedGoalMl);
         setResult(Activity.RESULT_OK, data);
         Toast.makeText(this, R.string.settings_goal_saved, Toast.LENGTH_SHORT).show();
         finish();
+    }
+
+    @Override
+    public void loaded(@NonNull UserProfileRepository.Profile profile) {
+        finishProfileLoading();
+        tvCloudProfileName.setText(profile.displayName.isEmpty()
+                ? getString(R.string.profile_name_empty) : profile.displayName);
+        tvCloudProfileEmail.setText(profile.email.isEmpty()
+                ? getString(R.string.profile_email_empty) : profile.email);
+        tvCloudProfileStatus.setText(R.string.profile_loaded);
+        etCloudProfileName.setText(profile.displayName);
+        etCloudProfileName.setVisibility(View.VISIBLE);
+        btnSaveCloudProfile.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    public void missing() {
+        finishProfileLoading();
+        tvCloudProfileName.setText(R.string.profile_name_empty);
+        tvCloudProfileEmail.setText(R.string.profile_email_empty);
+        tvCloudProfileStatus.setText(R.string.profile_missing);
+        btnCreateCloudProfile.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    public void profileError() {
+        finishProfileLoading();
+        tvCloudProfileStatus.setText(R.string.profile_error);
+    }
+
+    @Override
+    public void saved() {
+        btnSaveCloudProfile.setEnabled(true);
+        Toast.makeText(SettingsActivity.this,
+                R.string.profile_saved, Toast.LENGTH_SHORT).show();
+        loadProfileFromFirestore();
+    }
+
+    @Override
+    public void savedWithWarning() {
+        btnSaveCloudProfile.setEnabled(true);
+        Toast.makeText(SettingsActivity.this,
+                R.string.profile_save_warning, Toast.LENGTH_LONG).show();
+        loadProfileFromFirestore();
+    }
+
+    @Override
+    public void saveError() {
+        btnReloadCloudProfile.setEnabled(true);
+        btnSaveCloudProfile.setEnabled(true);
+        Toast.makeText(SettingsActivity.this,
+                R.string.profile_save_error, Toast.LENGTH_LONG).show();
+    }
+
+    @Override
+    public void recovered() {
+        btnCreateCloudProfile.setEnabled(true);
+        Toast.makeText(SettingsActivity.this,
+                R.string.profile_recovered, Toast.LENGTH_SHORT).show();
+        loadProfileFromFirestore();
+    }
+
+    @Override
+    public void recoverError() {
+        btnReloadCloudProfile.setEnabled(true);
+        btnCreateCloudProfile.setEnabled(true);
+        Toast.makeText(SettingsActivity.this,
+                R.string.profile_creation_error, Toast.LENGTH_LONG).show();
     }
 }

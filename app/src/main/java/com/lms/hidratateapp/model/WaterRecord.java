@@ -1,4 +1,4 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.model;
 
 public final class WaterRecord {
     public final long id;

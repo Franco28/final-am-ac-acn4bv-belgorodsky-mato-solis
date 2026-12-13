@@ -1,4 +1,4 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.model;
 
 /** Datos públicos del artículo recibido de Wikipedia. */
 public final class WaterArticle {

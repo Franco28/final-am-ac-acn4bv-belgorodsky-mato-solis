@@ -3,6 +3,7 @@ package com.lms.hidratateapp;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import com.lms.hidratateapp.service.ReminderScheduler;
 
 public final class ReminderBootReceiver extends BroadcastReceiver {
     @Override

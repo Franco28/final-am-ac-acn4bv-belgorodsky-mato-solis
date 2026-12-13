@@ -1,4 +1,4 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.service;
 
 import android.Manifest;
 import android.app.AlarmManager;
@@ -7,12 +7,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.lms.hidratateapp.ReminderReceiver;
+import com.lms.hidratateapp.model.persistence.HydrationPreferences;
 
 public final class ReminderScheduler {
-    static final String EXTRA_REMINDER_UID = "com.lms.hidratateapp.REMINDER_OWNER_UID";
+    public static final String EXTRA_REMINDER_UID = "com.lms.hidratateapp.REMINDER_OWNER_UID";
 
     private ReminderScheduler() { }
 

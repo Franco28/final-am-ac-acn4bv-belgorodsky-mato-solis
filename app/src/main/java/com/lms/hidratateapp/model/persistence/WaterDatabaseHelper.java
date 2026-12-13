@@ -1,4 +1,4 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.model.persistence;
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -6,13 +6,22 @@ import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
-
+import com.lms.hidratateapp.model.WaterRecord;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
 /** Los consumos de una cuenta nunca se consultan ni modifican usando el UID de otra. */
 public final class WaterDatabaseHelper extends SQLiteOpenHelper {
+    // Una sola cola ordena lecturas, escrituras y cierres, incluso al rotar la pantalla.
+    private static final java.util.concurrent.Executor OPERATIONS =
+            new java.util.concurrent.ThreadPoolExecutor(0, 1, 30, java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>());
+
+    public static void execute(Runnable operation) {
+        OPERATIONS.execute(operation);
+    }
+
     private static final String DATABASE_NAME = "hydration_records.db";
     private static final int DATABASE_VERSION = 2;
     private static final String TABLE_NAME = "water_records";

@@ -1,4 +1,4 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.model.persistence;
 
 import android.content.Context;
 import android.content.SharedPreferences;

@@ -1,9 +1,9 @@
-package com.lms.hidratateapp;
+package com.lms.hidratateapp.service;
 
 import android.app.Activity;
 import android.content.Intent;
-
 import com.google.firebase.auth.FirebaseAuth;
+import com.lms.hidratateapp.view.LoginActivity;
 
 /** Protege las pantallas internas y evita volver a ellas después de cerrar sesión. */
 public final class AuthSessionGuard {
