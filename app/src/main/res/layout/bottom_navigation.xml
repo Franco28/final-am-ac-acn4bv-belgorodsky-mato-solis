@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/navBar"
+    android:layout_width="0dp"
+    android:layout_height="@dimen/nav_bar_height"
+    android:background="@drawable/bg_nav_bar"
+    android:baselineAligned="false"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/spacing_22"
+    android:paddingEnd="@dimen/spacing_22"
+    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintEnd_toEndOf="parent">
+
+    <TextView
+        android:id="@+id/todayNavItem"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:clickable="true"
+        android:drawablePadding="@dimen/spacing_alt_sm"
+        android:focusable="true"
+        android:gravity="center"
+        android:paddingTop="20dp"
+        android:text="@string/today"
+        android:textColor="@color/nav_item_color"
+        android:textSize="@dimen/text_caption"
+        app:drawableTint="@color/nav_item_color"
+        app:drawableTopCompat="@drawable/ic_home" />
+
+    <TextView
+        android:id="@+id/settingsNavItem"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:clickable="true"
+        android:drawablePadding="@dimen/spacing_alt_sm"
+        android:focusable="true"
+        android:gravity="center"
+        android:paddingTop="20dp"
+        android:text="@string/settings"
+        android:textColor="@color/nav_item_color"
+        android:textSize="@dimen/text_caption"
+        app:drawableTint="@color/nav_item_color"
+        app:drawableTopCompat="@drawable/ic_settings" />
+
+</LinearLayout>

@@ -8,11 +8,12 @@
     android:fitsSystemWindows="true">
 
     <ScrollView
+        android:id="@+id/settingsScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@+id/navBar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
         <LinearLayout
@@ -162,6 +163,17 @@
                     android:textAllCaps="false"
                     android:textColor="@color/surface"
                     android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btnLogout"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:layout_marginTop="@dimen/spacing_md"
+                    android:background="@drawable/bg_quick_primary"
+                    android:backgroundTint="@color/logout_tint"
+                    android:text="@string/auth_logout_button"
+                    android:textAllCaps="false"
+                    android:textColor="@color/surface" />
             </LinearLayout>
 
             <LinearLayout
@@ -252,6 +264,17 @@
                         android:textAllCaps="false"
                         android:textColor="@color/text_primary" />
                 </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnSaveGoal"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:layout_marginTop="@dimen/spacing_md"
+                    android:background="@drawable/bg_quick_primary"
+                    android:backgroundTint="@null"
+                    android:text="@string/settings_save"
+                    android:textAllCaps="false"
+                    android:textColor="@color/surface" />
             </LinearLayout>
 
             <!-- RECORDATORIOS -->
@@ -340,17 +363,6 @@
                 android:textAllCaps="false"
                 android:textColor="@color/text_primary" />
 
-            <Button
-                android:id="@+id/btnSaveGoal"
-                android:layout_width="match_parent"
-                android:layout_height="54dp"
-                android:layout_marginTop="24dp"
-                android:background="@drawable/bg_quick_primary"
-                android:backgroundTint="@null"
-                android:text="@string/settings_save"
-                android:textAllCaps="false"
-                android:textColor="@color/surface" />
-
             <!-- Los registros v1 solo se pueden asignar mediante consentimiento explícito. -->
             <LinearLayout
                 android:id="@+id/legacyRecordsCard"
@@ -390,27 +402,8 @@
                     android:textColor="@color/text_primary" />
             </LinearLayout>
 
-            <Button
-                android:id="@+id/btnLogout"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_quick_secondary"
-                android:backgroundTint="@null"
-                android:text="@string/auth_logout_button"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
-
-            <Button
-                android:id="@+id/btnSettingsBack"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_quick_secondary"
-                android:backgroundTint="@null"
-                android:text="@string/settings_back"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary" />
         </LinearLayout>
     </ScrollView>
+
+    <include layout="@layout/bottom_navigation" />
 </androidx.constraintlayout.widget.ConstraintLayout>

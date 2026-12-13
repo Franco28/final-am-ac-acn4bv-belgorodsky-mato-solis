@@ -118,6 +118,8 @@ public class MainActivity extends AccountActivity implements HydrationController
         TextView todayNavItem = findViewById(R.id.todayNavItem);
         TextView settingsNavItem = findViewById(R.id.settingsNavItem);
 
+        todayNavItem.setSelected(true);
+        todayNavItem.setTypeface(todayNavItem.getTypeface(), android.graphics.Typeface.BOLD);
         todayNavItem.setOnClickListener(v -> mainScroll.smoothScrollTo(0, 0));
         settingsNavItem.setOnClickListener(v -> {
             Intent intent = new Intent(this, SettingsActivity.class);

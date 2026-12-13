@@ -89,7 +89,11 @@ public class SettingsActivity extends AccountActivity implements SettingsControl
         Button btnMinus = findViewById(R.id.btnGoalMinus);
         Button btnPlus = findViewById(R.id.btnGoalPlus);
         Button btnSave = findViewById(R.id.btnSaveGoal);
-        Button btnBack = findViewById(R.id.btnSettingsBack);
+        TextView settingsNavItem = findViewById(R.id.settingsNavItem);
+        settingsNavItem.setSelected(true);
+        settingsNavItem.setTypeface(settingsNavItem.getTypeface(), android.graphics.Typeface.BOLD);
+        android.widget.ScrollView settingsScroll = findViewById(R.id.settingsScroll);
+        settingsNavItem.setOnClickListener(v -> settingsScroll.smoothScrollTo(0, 0));
         Button btnOpenTips = findViewById(R.id.btnOpenTips);
         Button btnLogout = findViewById(R.id.btnLogout);
         TextView tvSessionEmail = findViewById(R.id.tvSessionEmail);
@@ -113,7 +117,7 @@ public class SettingsActivity extends AccountActivity implements SettingsControl
         btnMinus.setOnClickListener(v -> changeGoal(-STEP_ML));
         btnPlus.setOnClickListener(v -> changeGoal(STEP_ML));
         btnSave.setOnClickListener(v -> saveGoal());
-        btnBack.setOnClickListener(v -> finish());
+        findViewById(R.id.todayNavItem).setOnClickListener(v -> finish());
         btnOpenTips.setOnClickListener(v ->
                 startActivity(new Intent(this, TipsActivity.class)));
         updateGoalText();
