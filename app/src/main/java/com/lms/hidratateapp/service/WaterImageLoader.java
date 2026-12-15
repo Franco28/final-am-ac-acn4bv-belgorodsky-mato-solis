@@ -28,6 +28,10 @@ public final class WaterImageLoader {
             .build();
     private Call currentCall;
 
+    static boolean isAllowedHost(String host) {
+        return "upload.wikimedia.org".equals(host) || "thumb.wikimedia.org".equals(host);
+    }
+
     public void load(String url, Listener listener) {
         cancel();
         okhttp3.HttpUrl parsed = okhttp3.HttpUrl.parse(url);
@@ -36,7 +40,7 @@ public final class WaterImageLoader {
             return;
         }
         // El artículo Wikipedia devuelve miniaturas desde Wikimedia Commons.
-        if (!parsed.host().equals("upload.wikimedia.org")) {
+        if (!isAllowedHost(parsed.host())) {
             listener.onFailure(new IOException("Origen de imagen no permitido"));
             return;
         }
@@ -64,7 +68,7 @@ public final class WaterImageLoader {
                     }
                     // No seguimos redirecciones fuera del proveedor previsto.
                     if (!response.request().url().isHttps()
-                            || !response.request().url().host().equals("upload.wikimedia.org")) {
+                            || !isAllowedHost(response.request().url().host())) {
                         throw new IOException("Redirección a un origen no permitido");
                     }
                     long length = response.body().contentLength();

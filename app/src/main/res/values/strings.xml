@@ -140,6 +140,13 @@
     <string name="hydration_subtitle">Consultá las recomendaciones para tu rutina diaria.</string>
     <string name="hydration_refresh">Actualizar consejos</string>
     <string name="hydration_loading">Cargando consejos…</string>
-    <string name="hydration_empty">No hay consejos de hidratación disponibles.</string>
-    <string name="hydration_error">No se pudieron cargar los consejos. Volvé a intentar.</string>
+    <string name="hydration_empty">Todavía no hay consejos publicados. Estos vienen incluidos en la app.</string>
+    <string name="hydration_error">No se pudieron actualizar los consejos. Volvé a intentar.</string>
+    <string name="hydration_local">Estás viendo los consejos incluidos en la app.</string>
+    <string name="tip_bottle_title">Tené agua a mano</string>
+    <string name="tip_bottle_body">Dejá una botella a la vista en tu escritorio y llevala cuando salgas.</string>
+    <string name="tip_routine_title">Sumá el agua a tu rutina</string>
+    <string name="tip_routine_body">Usá una pausa habitual, como el almuerzo, para acordarte de tomar agua.</string>
+    <string name="tip_record_title">Registrá cada vaso</string>
+    <string name="tip_record_body">Anotá cuánto tomaste en el momento para que el historial refleje tu consumo.</string>
 </resources>

@@ -73,20 +73,37 @@ public final class TipsActivity extends AccountActivity implements TipsControlle
     @Override
     public void tipsLoaded(List<HydrationTip> tips) {
         tipList.removeAllViews();
-        for (HydrationTip tip : tips) {
-            View row = getLayoutInflater().inflate(R.layout.item_hydration_tip, tipList, false);
-            TextView title = row.findViewById(R.id.tipTitle);
-            TextView description = row.findViewById(R.id.tipDescription);
-            title.setText(tip.getTitle());
-            description.setText(tip.getDescription());
-            tipList.addView(row);
+        if (tips.isEmpty()) {
+            showLocalTips();
+        } else {
+            for (HydrationTip tip : tips) addTip(tip.getTitle(), tip.getDescription());
         }
         finishTipsLoad(tips.isEmpty() ? R.string.hydration_empty : 0);
     }
 
+    private void addTip(String title, String description) {
+        View row = getLayoutInflater().inflate(R.layout.item_hydration_tip, tipList, false);
+        TextView titleView = row.findViewById(R.id.tipTitle);
+        TextView descriptionView = row.findViewById(R.id.tipDescription);
+        titleView.setText(title);
+        descriptionView.setText(description);
+        tipList.addView(row);
+    }
+
+    private void showLocalTips() {
+        addTip(getString(R.string.tip_bottle_title), getString(R.string.tip_bottle_body));
+        addTip(getString(R.string.tip_routine_title), getString(R.string.tip_routine_body));
+        addTip(getString(R.string.tip_record_title), getString(R.string.tip_record_body));
+    }
+
     @Override
     public void tipsFailed() {
-        finishTipsLoad(R.string.hydration_error);
+        if (tipList.getChildCount() == 0) {
+            showLocalTips();
+            finishTipsLoad(R.string.hydration_local);
+        } else {
+            finishTipsLoad(R.string.hydration_error);
+        }
     }
 
     private void finishTipsLoad(int message) {

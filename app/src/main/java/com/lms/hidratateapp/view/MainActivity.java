@@ -2,7 +2,8 @@ package com.lms.hidratateapp.view;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.media.MediaPlayer;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -35,6 +36,9 @@ import java.util.Locale;
 
 public class MainActivity extends AccountActivity implements HydrationController.Listener {
 
+    private SoundPool sounds;
+    private int pourSound;
+    private int eraseSound;
     private CircularProgressView circularProgress;
     private TextView tvCurrentWater;
     private TextView tvGoal;
@@ -74,6 +78,18 @@ public class MainActivity extends AccountActivity implements HydrationController
         // Al entrar a una cuenta, se restaura solamente su configuración de avisos.
         ReminderScheduler.schedule(this);
         controller = new HydrationController(this, signedInUser.getUid(), this);
+        sounds = new SoundPool.Builder()
+                .setMaxStreams(2)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build())
+                .build();
+        sounds.setOnLoadCompleteListener((pool, id, status) -> {
+            if (status != 0) Log.w("MainActivity", "No se pudo cargar el sonido " + id);
+        });
+        pourSound = sounds.load(this, R.raw.water_pour, 1);
+        eraseSound = sounds.load(this, R.raw.water_erase, 1);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -140,11 +156,11 @@ public class MainActivity extends AccountActivity implements HydrationController
         updateUI();
         rebuildHistoryViews();
         if (event == HydrationController.Event.ADDED) {
-            playWaterPourSound();
+            sounds.play(pourSound, 1f, 1f, 1, 0, 1f);
             if (reachedGoal)
                 Toast.makeText(this, R.string.goal_reached, Toast.LENGTH_LONG).show();
         } else if (event == HydrationController.Event.DELETED) {
-            playWaterEraseSound();
+            sounds.play(eraseSound, 1f, 1f, 1, 0, 1f);
             Toast.makeText(this, R.string.record_deleted, Toast.LENGTH_SHORT).show();
         }
     }
@@ -192,31 +208,8 @@ public class MainActivity extends AccountActivity implements HydrationController
     @Override
     protected void onDestroy() {
         if (controller != null) controller.close();
+        if (sounds != null) sounds.release();
         super.onDestroy();
-    }
-
-    private void playWaterPourSound() {
-        try {
-            MediaPlayer mediaPlayer = MediaPlayer.create(this, R.raw.water_pour);
-            if (mediaPlayer != null) {
-                mediaPlayer.setOnCompletionListener(MediaPlayer::release);
-                mediaPlayer.start();
-            }
-        } catch (Exception e) {
-            Log.e("MainActivity", "Error al reproducir el sonido water_pour", e);
-        }
-    }
-
-    private void playWaterEraseSound() {
-        try {
-            MediaPlayer mediaPlayer = MediaPlayer.create(this, R.raw.water_erase);
-            if (mediaPlayer != null) {
-                mediaPlayer.setOnCompletionListener(MediaPlayer::release);
-                mediaPlayer.start();
-            }
-        } catch (Exception e) {
-            Log.e("MainActivity", "Error al reproducir el sonido water_erase", e);
-        }
     }
 
     private void updateUI() {
